@@ -1598,6 +1598,57 @@ function gerarProximoMes(){
   return gravarMes(novo);
 }
 
+function proximoMesId(id){
+  let ano = Number(id.slice(0,4)), mes = Number(id.slice(5,7)) + 1;
+  if(mes > 12){ mes = 1; ano++; }
+  return ano + "-" + String(mes).padStart(2,"0");
+}
+
+function copiaDeConta(c, mesId){
+  const limite = ultimoDia(Number(mesId.slice(0,4)), Number(mesId.slice(5,7)));
+  return {
+    id: "c" + uid().slice(0,10),
+    venc: mesId + "-" + String(Math.min(diaDe(c.venc), limite)).padStart(2,"0"),
+    descricao: c.descricao, categoria: c.categoria, tipo: c.tipo || "Fixa",
+    status: "A pagar", valor: num(c.valor), porQuem: S.eu
+  };
+}
+
+/* quantos = 1 → só o próximo mês; 0 → todos os meses seguintes até dezembro
+   (se o mês ativo for dezembro, repete o ano inteiro seguinte). Cria os meses
+   que ainda não existem e pula onde já houver conta igual no mesmo dia. */
+function duplicarConta(c, quantos){
+  let limite = quantos || (12 - Number(S.mesAtivo.slice(5,7)));
+  if(limite <= 0) limite = 12;
+  const docs = [];
+  let id = S.mesAtivo, pulados = 0;
+  for(let n = 0; n < limite; n++){
+    id = proximoMesId(id);
+    const existente = mesPorId(id);
+    const doc = existente ? clonarMes(existente) : { id:id, rotulo:rotuloMes(id), saldoInicial:0, contas:[], depositos:[] };
+    const jaTem = (doc.contas||[]).some(function(x){
+      return norm(x.descricao) === norm(c.descricao) && diaDe(x.venc) === diaDe(c.venc);
+    });
+    if(jaTem){ pulados++; continue; }
+    doc.contas = (doc.contas||[]).concat([copiaDeConta(c, id)]);
+    docs.push(doc);
+  }
+  if(!docs.length){ avisar("\u201c" + c.descricao + "\u201d já existe nesses meses."); return Promise.resolve(); }
+
+  S.ocupado = true; pintarOcupado(true);
+  return docs.reduce(function(p, doc){
+      return p.then(function(){ return chamar("apiSalvarMes", doc.id, doc, S.ativa); });
+    }, Promise.resolve())
+    .catch(function(e){ avisar("Não deu pra salvar: " + ((e && e.message) ? e.message : e)); })
+    .then(atualizarAgora)
+    .then(function(){
+      S.ocupado = false; pintarOcupado(false);
+      renderContas(); renderAno();
+      avisar("\u201c" + c.descricao + "\u201d copiada para " + docs.length + (docs.length === 1 ? " mês" : " meses") +
+             (pulados ? " (" + pulados + " já tinha)" : "") + ".");
+    });
+}
+
 /* ============================================================
    RENDER — navegação de modos
    ============================================================ */
@@ -1763,8 +1814,12 @@ function renderContas(){
     if(sub) d.appendChild(el("span","s", sub));
     k.appendChild(d);
   }
-  kpi("Despesas do mês", money(t.total), (m ? (m.contas||[]).length : 0) + " lançamentos", "v-warm");
-  kpi("Já pago", money(t.pago), t.agendado ? money(t.agendado) + " agendado" : "");
+  const contasMes = m ? (m.contas||[]) : [];
+  const nPagas = contasMes.filter(function(c){ return c.status === "Pago"; }).length;
+  const nAgend = contasMes.filter(function(c){ return c.status === "Agendado"; }).length;
+  kpi("Despesas do mês", money(t.total), contasMes.length + " lançamentos", "v-warm");
+  kpi("Já pago", money(t.pago), nPagas + (nPagas === 1 ? " conta" : " contas"));
+  kpi("Agendado", money(t.agendado), nAgend ? nAgend + (nAgend === 1 ? " conta programada" : " contas programadas") : "nada agendado", "v-pos");
   kpi("Falta pagar", money(t.apagar), t.nVencidas ? t.nVencidas + " vencida" + (t.nVencidas>1?"s":"") + " · " + money(t.vencido) : "em dia", t.nVencidas ? "v-neg" : "");
   kpi("Saldo do mês", money(t.saldo), money(t.depositos) + " depositado", t.saldo < 0 ? "v-neg" : "v-pos");
 
@@ -1894,6 +1949,16 @@ function painelConta(c){
   ex.addEventListener("click", function(){ S.editandoConta = null; delConta(c.id); });
   acts.appendChild(ex);
   box.appendChild(acts);
+
+  const rep = el("div","acts");
+  rep.appendChild(el("span","vazio-min","Repetir esta conta:"));
+  const ano = m.id.slice(0,4), mesN = Number(m.id.slice(5,7));
+  const b1 = el("button","btn btn-ghost btn-sm","Próximo mês (" + MESES_CURTO[mesN % 12] + ")"); b1.type = "button";
+  b1.addEventListener("click", function(){ S.editandoConta = null; duplicarConta(c, 1); });
+  const b2 = el("button","btn btn-ghost btn-sm", mesN === 12 ? "Todos os meses de " + (Number(ano)+1) : "Meses seguintes até dez/" + ano); b2.type = "button";
+  b2.addEventListener("click", function(){ S.editandoConta = null; duplicarConta(c, 0); });
+  rep.appendChild(b1); rep.appendChild(b2);
+  box.appendChild(rep);
   return box;
 }
 
