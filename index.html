@@ -364,13 +364,47 @@ ul{list-style:none;margin:0;padding:0}
 .modo[aria-current="true"]{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
 .modo .pt{font-family:var(--font-mono);font-size:10.5px;font-weight:500;opacity:.8}
 .pt-s{display:none}
+.rot-s{display:none}
 @media (max-width:480px){
   .modos{gap:3px;overflow-x:auto;scrollbar-width:none}
-  .modo{padding:6px 3px;font-size:12px;gap:2px;min-width:0;letter-spacing:-.01em}
+  .modo{flex:0 0 auto;padding:6px 10px;font-size:12.5px;gap:3px;min-width:0}
   .modo .pt{font-size:9.5px}
   .pt-l{display:none}.pt-s{display:inline}
+  .rot-l{display:none}.rot-s{display:inline}
 }
 .ano,.ano > *{min-width:0}
+
+/* ---------- nós dois ---------- */
+.casal{max-width:1000px;margin:0 auto;padding-left:16px;padding-right:16px;padding-block:16px 48px;display:grid;gap:16px}
+.termo-topo{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.termo-num{display:flex;align-items:baseline;gap:2px}
+.termo-num .v{font-family:var(--font-mono);font-weight:600;font-size:44px;letter-spacing:-.04em;line-height:1;color:var(--warm)}
+.termo-num .s{font-family:var(--font-mono);font-size:13px;color:var(--ink-3)}
+.termo-faixa{display:flex;flex-direction:column;gap:2px;min-width:0}
+.termo-faixa b{font-family:var(--font-display);font-size:18px;color:var(--ink)}
+.termo-faixa span{font-size:13px;color:var(--ink-2)}
+.termo-barra{position:relative;height:12px;border-radius:999px;background:linear-gradient(90deg,#5B74D9 0%,#8A98C9 25%,#C9A227 50%,#D9742B 78%,#A63232 100%);box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
+.termo-barra i{position:absolute;top:-5px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--surface);border:3px solid var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.3);transition:left .6s ease}
+.termo-leg{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);margin-top:8px}
+.termo-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}
+.tchip{background:var(--surface-2);border-radius:var(--r-sm);padding:8px 10px;display:flex;flex-direction:column;gap:1px}
+.tchip b{font-family:var(--font-mono);font-size:16px;font-weight:600}
+.tchip span{font-size:11.5px;color:var(--ink-3)}
+.spark-wrap{margin-top:12px}
+.spark{display:block;width:100%;height:44px}
+.acoes-casal{display:flex;gap:8px;flex-wrap:wrap}
+.acoes-casal .btn[aria-pressed="true"]{outline:2px solid var(--gold);outline-offset:1px}
+.chip[aria-pressed="true"]{background:var(--warm-soft);border-color:var(--gold);color:var(--ink)}
+.missao-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.missao-t b{font-family:var(--font-display);font-size:19px}
+.missao-d{font-size:14px;color:var(--ink-2);margin:4px 0 10px}
+.rascunho{border:1px dashed var(--line);border-radius:var(--r-sm);padding:10px 12px;margin-top:8px}
+.rtexto{font-weight:500}
+.reg{display:grid;grid-template-columns:36px minmax(0,1fr) 28px;align-items:start;gap:10px;padding:9px 0}
+.reg + .reg{border-top:1px solid var(--line-soft)}
+.reg-ic{font-size:20px;line-height:1.2;text-align:center}
+.reg-atencao .conta-desc{color:var(--ink)}
+.reg-intimo .conta-desc{color:var(--danger)}
 
 /* ---------- brasão ---------- */
 .brasao{max-width:1000px;margin:0 auto;padding:18px 16px 40px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
@@ -690,6 +724,7 @@ img{max-width:100%}
 
 <section class="ano" id="view-ano" hidden></section>
 <section class="brasao" id="view-brasao" hidden></section>
+<section class="casal" id="view-casal" hidden></section>
 
 <div class="gate" id="gate" hidden>
   <div class="gate-box">
@@ -794,7 +829,8 @@ const S = {
   filtroConta:"todas", editandoConta:null,
   eventos:[], datas:[], familia:[],
   calMes:null, calDia:null, filtroPessoa:"todos",
-  editandoEv:null, editandoData:null, formEvAberto:false, formDataAberto:false
+  editandoEv:null, editandoData:null, formEvAberto:false, formDataAberto:false,
+  casal:{ registros:[], missoes:{} }, casalNomes:[], formCasal:null, casalHist:false
 };
 
 /* ============ camada de dados (servidor Apps Script) ============ */
@@ -826,6 +862,10 @@ function aplicar(est){
   S.eventos = est.eventos || [];
   S.datas = est.datas || [];
   S.familia = est.familia || [];
+  S.casal = est.casal || { registros:[], missoes:{} };
+  if(!S.casal.registros) S.casal.registros = [];
+  if(!S.casal.missoes) S.casal.missoes = {};
+  S.casalNomes = est.casalNomes || [];
   if(!S.mesAtivo || !S.meses.some(function(m){ return m.id === S.mesAtivo; })) S.mesAtivo = escolherMesInicial();
   S.carregando = false;
   S.offline = false;
@@ -835,6 +875,7 @@ function aplicar(est){
   renderAno();
   renderAgenda();
   renderInicio();
+  renderCasal();
 }
 
 function atualizarAgora(){
@@ -1364,6 +1405,7 @@ $("#gate-form").addEventListener("submit", ev=>{
   ls("nf.nome", v);
   $("#gate").hidden = true;
   renderTudo();
+  renderInicio(); renderCasal();
 });
 $("#b-eu").addEventListener("click", abrirPorta);
 
@@ -1662,6 +1704,7 @@ function trocarAba(aba){
   if(aba === "agenda") renderAgenda();
   if(aba === "inicio") renderInicio();
   if(aba === "brasao") renderBrasao();
+  if(aba === "casal") renderCasal();
   window.scrollTo(0, 0);
 }
 
@@ -1681,17 +1724,27 @@ function renderModos(){
     { id:"ano",     rot:"Ano",     pt:"" },
     { id:"brasao",  rot:"Brasão",  pt:"" }
   ];
+  if(souDoCasal()){
+    const pendC = registrosCasal().filter(function(r){ return r.tipo === "atencao" && r.enviadoEm && !r.resposta && r.para === S.eu; }).length;
+    abas.push({ id:"casal", rot:"Nós dois", rotS:"Nós", pt: pendC ? String(pendC) : "" });
+  } else if(S.aba === "casal") S.aba = "inicio";
   nav.innerHTML = "";
   abas.forEach(function(a){
     const b = el("button","modo");
     b.type = "button";
     b.setAttribute("aria-current", String(S.aba === a.id));
-    b.appendChild(el("span", null, a.rot));
+    if(a.rotS){ b.appendChild(el("span","rot-l", a.rot)); b.appendChild(el("span","rot-s", a.rotS)); }
+    else b.appendChild(el("span", null, a.rot));
     if(a.pt) b.appendChild(el("span","pt pt-l", a.pt));
     if(a.pt) b.appendChild(el("span","pt pt-s", a.pts || a.pt));
     b.addEventListener("click", function(){ trocarAba(a.id); });
     nav.appendChild(b);
   });
+  const ativo = nav.querySelector('[aria-current="true"]');
+  if(ativo && nav.scrollWidth > nav.clientWidth + 2){
+    const alvo = ativo.offsetLeft - (nav.clientWidth - ativo.offsetWidth) / 2;
+    if(Math.abs(nav.scrollLeft - alvo) > 4) nav.scrollLeft = alvo;
+  }
 
   $("#view-inicio").hidden  = S.aba !== "inicio";
   $("#view-agenda").hidden  = S.aba !== "agenda";
@@ -1699,6 +1752,7 @@ function renderModos(){
   $("#view-contas").hidden  = S.aba !== "contas";
   $("#view-ano").hidden     = S.aba !== "ano";
   $("#view-brasao").hidden  = S.aba !== "brasao";
+  $("#view-casal").hidden   = S.aba !== "casal";
   $("#tabs").hidden  = S.aba !== "compras";
   $("#meses").hidden = S.aba !== "contas";
 }
@@ -3234,6 +3288,9 @@ function renderInicio(){
   }
   fechar(c6);
 
+  /* nós dois (só o casal vê) */
+  cartaoCasalInicio(bloco, fechar);
+
   /* link pessoal */
   const meta = el("section","card meta");
   meta.appendChild(el("div", null, "Todo mundo que abrir o link vê as mesmas coisas, ao vivo. Seu link pessoal (já entra com o seu nome) — toque para copiar:"));
@@ -3243,6 +3300,508 @@ function renderInicio(){
   inp.addEventListener("click", function(){ inp.select(); try{ navigator.clipboard && navigator.clipboard.writeText(inp.value).then(function(){ avisar("Link copiado."); }); }catch(e){} });
   meta.appendChild(inp);
   raiz.appendChild(meta);
+}
+
+
+/* ============================================================
+   NÓS DOIS — termômetro do casal, elogios, pontos de atenção,
+   momentos a dois, sequência e missão da semana
+   ============================================================ */
+
+const CASAL_CATS = [
+  { id:"carinho",     emoji:"💗", rot:"Carinho" },
+  { id:"casa",        emoji:"🧹", rot:"Ajuda em casa" },
+  { id:"tempo",       emoji:"⏳", rot:"Tempo juntos" },
+  { id:"comunicacao", emoji:"💬", rot:"Comunicação" },
+  { id:"financas",    emoji:"💰", rot:"Finanças" },
+  { id:"familia",     emoji:"👨‍👩‍👦", rot:"Família" },
+  { id:"intimidade",  emoji:"🔥", rot:"Intimidade" }
+];
+const CASAL_CAT = {};
+CASAL_CATS.forEach(function(c){ CASAL_CAT[c.id] = c; });
+
+const PONTOS = { elogio:4, intimo:6, missao:8, entendi:2, conversar:1, naoVi:0 };
+const ESFRIA_POR_DIA = 2;
+const FAIXAS = [
+  { ate:20,  nome:"Gelado",       emoji:"❄️", cor:"#5B74D9", dica:"Um elogio hoje já começa a aquecer." },
+  { ate:45,  nome:"Morno",        emoji:"🌤️", cor:"#8A98C9", dica:"Que tal cumprir a missão da semana juntos?" },
+  { ate:70,  nome:"Aconchegante", emoji:"☕", cor:"#C9A227", dica:"Bom ritmo. Mantenham a sequência." },
+  { ate:90,  nome:"Quente",       emoji:"🔥", cor:"#D9742B", dica:"Vocês estão cuidando bem um do outro." },
+  { ate:100, nome:"Em chamas",    emoji:"❤️‍🔥", cor:"#A63232", dica:"Honra, união e legado em ação." }
+];
+const SELOS = [
+  { dias:7,   emoji:"🌾", nome:"Trigo",  texto:"7 dias conectados" },
+  { dias:30,  emoji:"🌳", nome:"Árvore", texto:"30 dias conectados" },
+  { dias:100, emoji:"🦁", nome:"Leão",   texto:"100 dias conectados" }
+];
+const MISSOES = [
+  { t:"Jantar sem celular", d:"Uma refeição a dois com os telefones longe da mesa.", n:1 },
+  { t:"15 minutos de conversa", d:"Cada um conta como foi a semana, sem interromper.", n:1 },
+  { t:"Um bilhete escondido", d:"Deixe um bilhete carinhoso onde o outro vai achar.", n:1 },
+  { t:"Compras a dois", d:"Montem juntos a lista de compras da semana no app.", n:1 },
+  { t:"Café na cama", d:"Um prepara o café da manhã e leva para o outro.", n:1 },
+  { t:"Música de vocês", d:"Ouçam juntos uma música que marcou a história de vocês.", n:1 },
+  { t:"Três gratidões", d:"Cada um diz três coisas pelas quais é grato ao outro.", n:1 },
+  { t:"Caminhada juntos", d:"30 minutos de caminhada, só os dois.", n:2 },
+  { t:"Noite de filme", d:"Um escolhe o filme, o outro prepara a pipoca.", n:2 },
+  { t:"Massagem de 10 minutos", d:"Um cuida do outro, depois troca.", n:2 },
+  { t:"Foto do dia", d:"Tirem uma foto juntos e mandem para a família.", n:1 },
+  { t:"Sem reclamar por um dia", d:"Um dia inteiro só com palavras boas um para o outro.", n:2 },
+  { t:"Plano de fim de semana", d:"Decidam juntos um passeio para os próximos 15 dias.", n:2 },
+  { t:"Cozinhar juntos", d:"Preparem um prato novo a quatro mãos.", n:2 },
+  { t:"Lembrança antiga", d:"Revejam fotos de quando se conheceram e contem uma história.", n:1 },
+  { t:"Pergunta curiosa", d:"Cada um faz uma pergunta que nunca fez ao outro.", n:1 },
+  { t:"Elogio em público", d:"Elogie o outro na frente dos meninos ou de amigos.", n:2 },
+  { t:"Dormir cedo juntos", d:"Deitem no mesmo horário, sem telas, e conversem até dormir.", n:2 },
+  { t:"Surpresa pequena", d:"Um mimo barato que o outro não espera.", n:2 },
+  { t:"Revisão das contas a dois", d:"Olhem juntos o mês no app e combinem uma meta.", n:2 },
+  { t:"Encontro marcado", d:"Marquem na Agenda um encontro só de vocês este mês.", n:3 },
+  { t:"Carta à mão", d:"Escrevam uma carta curta um para o outro e troquem.", n:3 },
+  { t:"Dia do sim", d:"Durante um dia, cada pedido razoável do outro recebe um sim.", n:3 },
+  { t:"Sonho em comum", d:"Falem sobre um sonho para os próximos 5 anos e anotem.", n:3 }
+];
+
+function souDoCasal(){ return (S.casalNomes || []).indexOf(S.eu) >= 0; }
+function parceiro(){ return (S.casalNomes || []).filter(function(n){ return n !== S.eu; })[0] || "seu par"; }
+function primeiroNome(n){ return String(n || "").split(" ")[0]; }
+
+function semanaISO(iso){
+  const d = deISO(iso || hojeISO());
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dia = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - dia);
+  const ano = t.getUTCFullYear();
+  const sem = Math.ceil((((t - Date.UTC(ano, 0, 1)) / 86400000) + 1) / 7);
+  return ano + "-W" + String(sem).padStart(2, "0");
+}
+function hashTexto(s){ let h = 7; for(let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+function missaoDaSemana(){
+  const sem = semanaISO();
+  const m = (S.casal && S.casal.missoes && S.casal.missoes[sem]) || { confirmou:[], feitaEm:null, trocas:0 };
+  const idx = hashTexto(sem + ":" + (m.trocas || 0)) % MISSOES.length;
+  return { semana: sem, missao: MISSOES[idx], estado: m };
+}
+
+/* registros visíveis: tudo, menos rascunhos de ponto de atenção que não são meus */
+function registrosCasal(){
+  return ((S.casal && S.casal.registros) || []).filter(function(r){
+    if(r.tipo === "atencao" && !r.enviadoEm) return r.de === S.eu;
+    return true;
+  });
+}
+function rascunhosMeus(){
+  return ((S.casal && S.casal.registros) || []).filter(function(r){ return r.tipo === "atencao" && !r.enviadoEm && r.de === S.eu; });
+}
+function dataDoRegistro(r){ return r.data || String(r.enviadoEm || r.criadoEm || "").slice(0,10); }
+
+/* eventos que mexem no termômetro, por dia */
+function eventosPorDia(){
+  const mapa = {};
+  const add = function(iso, pts, positivo){
+    if(!iso) return;
+    const d = mapa[iso] || (mapa[iso] = { pts:0, positivo:false });
+    d.pts += pts; if(positivo) d.positivo = true;
+  };
+  ((S.casal && S.casal.registros) || []).forEach(function(r){
+    if(r.tipo === "elogio") add(dataDoRegistro(r), PONTOS.elogio, true);
+    else if(r.tipo === "intimo") add(dataDoRegistro(r), PONTOS.intimo, true);
+    else if(r.tipo === "atencao" && r.enviadoEm){
+      add(String(r.enviadoEm).slice(0,10), 0, false);
+      if(r.resposta) add(String(r.respondidoEm || r.enviadoEm).slice(0,10), PONTOS[r.resposta] || 0, r.resposta === "entendi");
+    }
+  });
+  const ms = (S.casal && S.casal.missoes) || {};
+  Object.keys(ms).forEach(function(k){ if(ms[k].feitaEm) add(String(ms[k].feitaEm).slice(0,10), PONTOS.missao, true); });
+  return mapa;
+}
+
+function termometro(){
+  const hoje = hojeISO();
+  const ev = eventosPorDia();
+  const dias = Object.keys(ev).filter(function(d){ return d <= hoje; }).sort();
+  const serie = [];
+  if(!dias.length) return { valor:50, serie:[], faixa:faixaDe(50) };
+  let temp = 50;
+  let iso = dias[0];
+  const inicio = addDias(hoje, -29);
+  while(iso <= hoje){
+    const e = ev[iso];
+    if(e){ temp += e.pts; if(!e.positivo) temp -= ESFRIA_POR_DIA; }
+    else temp -= ESFRIA_POR_DIA;
+    temp = Math.max(0, Math.min(100, temp));
+    if(iso >= inicio) serie.push({ iso:iso, v:temp });
+    iso = addDias(iso, 1);
+  }
+  return { valor: Math.round(temp), serie: serie, faixa: faixaDe(temp) };
+}
+function faixaDe(v){ for(let i = 0; i < FAIXAS.length; i++) if(v <= FAIXAS[i].ate) return FAIXAS[i]; return FAIXAS[FAIXAS.length-1]; }
+
+function sequencia(){
+  const ev = eventosPorDia();
+  const hoje = hojeISO();
+  let atual = 0, iso = ev[hoje] && ev[hoje].positivo ? hoje : addDias(hoje, -1);
+  while(ev[iso] && ev[iso].positivo){ atual++; iso = addDias(iso, -1); }
+  let melhor = 0, corrente = 0, anterior = null;
+  Object.keys(ev).filter(function(d){ return ev[d].positivo; }).sort().forEach(function(d){
+    corrente = (anterior && addDias(anterior, 1) === d) ? corrente + 1 : 1;
+    anterior = d; if(corrente > melhor) melhor = corrente;
+  });
+  return { atual: atual, melhor: melhor };
+}
+
+function proporcao30(){
+  const de = addDias(hojeISO(), -30);
+  let el = 0, at = 0;
+  ((S.casal && S.casal.registros) || []).forEach(function(r){
+    const d = dataDoRegistro(r);
+    if(d < de) return;
+    if(r.tipo === "elogio") el++;
+    else if(r.tipo === "atencao" && r.enviadoEm) at++;
+  });
+  return { elogios: el, atencoes: at };
+}
+
+/* ---------- escrita ---------- */
+function casalAdd(dados){
+  dados.de = S.eu; dados.para = parceiro();
+  S.casal.registros.push(Object.assign({ id:"tmp-"+Math.random().toString(36).slice(2), criadoEm:new Date().toISOString(),
+    enviadoEm: dados.tipo === "atencao" ? null : new Date().toISOString() }, dados));
+  renderCasal(); renderInicio(); renderModos();
+  return mut("apiCasalAdd", dados, S.ativa);
+}
+function casalPatch(id, patch){
+  const r = S.casal.registros.find(function(x){ return x.id === id; });
+  if(r){ Object.assign(r, patch); if(patch.enviadoEm) r.enviadoEm = new Date().toISOString(); if(patch.resposta) r.respondidoEm = new Date().toISOString(); }
+  renderCasal(); renderInicio(); renderModos();
+  if(String(id).indexOf("tmp-") === 0) return Promise.resolve();
+  return mut("apiCasalPatch", id, patch, S.ativa);
+}
+function casalDel(id){
+  S.casal.registros = S.casal.registros.filter(function(x){ return x.id !== id; });
+  renderCasal(); renderInicio(); renderModos();
+  if(String(id).indexOf("tmp-") === 0) return Promise.resolve();
+  return mut("apiCasalDel", id, S.ativa);
+}
+function casalMissao(acao){
+  const m = missaoDaSemana();
+  const est = S.casal.missoes[m.semana] || (S.casal.missoes[m.semana] = { confirmou:[], feitaEm:null, trocas:0 });
+  if(acao === "confirmar"){ if(est.confirmou.indexOf(S.eu) < 0) est.confirmou.push(S.eu); if((S.casalNomes||[]).every(function(n){ return est.confirmou.indexOf(n) >= 0; })) est.feitaEm = new Date().toISOString(); }
+  if(acao === "desfazer"){ est.confirmou = est.confirmou.filter(function(n){ return n !== S.eu; }); est.feitaEm = null; }
+  if(acao === "trocar"){ est.trocas = (est.trocas || 0) + 1; est.confirmou = []; }
+  renderCasal(); renderInicio();
+  return mut("apiCasalMissao", m.semana, S.eu, acao, S.ativa);
+}
+
+/* ---------- render ---------- */
+function montarShellCasal(){
+  const raiz = $("#view-casal");
+  if(!raiz || raiz.dataset.pronto) return;
+  raiz.dataset.pronto = "1";
+  ["casal-topo","casal-termo","casal-acoes","casal-missao","casal-rascunhos","casal-lista"].forEach(function(id){
+    const s = el("section", id === "casal-topo" ? "saudacao" : "card bloco"); s.id = id; raiz.appendChild(s);
+  });
+}
+
+function renderCasal(){
+  const raiz = $("#view-casal");
+  if(!raiz) return;
+  if(!souDoCasal()){ raiz.innerHTML = ""; raiz.dataset.pronto = ""; return; }
+  montarShellCasal();
+  renderCasalTopo();
+  renderTermometro();
+  renderCasalAcoes();
+  renderMissao();
+  renderRascunhos();
+  renderCasalLista();
+}
+
+function renderCasalTopo(){
+  const box = $("#casal-topo");
+  box.innerHTML = "";
+  box.appendChild(el("h1", null, "Nós dois"));
+  box.appendChild(el("span","dt", primeiroNome(S.eu) + " & " + primeiroNome(parceiro()) + " · só vocês veem esta aba"));
+}
+
+function renderTermometro(){
+  const box = $("#casal-termo");
+  box.innerHTML = "";
+  const t = termometro();
+  const seq = sequencia();
+  const p = proporcao30();
+
+  const h = el("h2", null, "Termômetro do casal");
+  box.appendChild(h);
+
+  const topo = el("div","termo-topo");
+  const grande = el("div","termo-num");
+  grande.appendChild(el("span","v num", String(t.valor)));
+  grande.appendChild(el("span","s", "/100"));
+  topo.appendChild(grande);
+  const fx = el("div","termo-faixa");
+  fx.appendChild(el("b", null, t.faixa.emoji + " " + t.faixa.nome));
+  fx.appendChild(el("span", null, t.faixa.dica));
+  topo.appendChild(fx);
+  box.appendChild(topo);
+
+  const barra = el("div","termo-barra");
+  const marca = el("i"); marca.style.left = t.valor + "%"; barra.appendChild(marca);
+  box.appendChild(barra);
+  const leg = el("div","termo-leg");
+  FAIXAS.forEach(function(f){ leg.appendChild(el("span", null, f.nome)); });
+  box.appendChild(leg);
+
+  if(t.serie.length > 1) box.appendChild(sparkline(t.serie));
+
+  const chips = el("div","termo-chips");
+  const c1 = el("div","tchip");
+  c1.appendChild(el("b", null, seq.atual ? seq.atual + (seq.atual === 1 ? " dia" : " dias") : "0 dias"));
+  c1.appendChild(el("span", null, "sequência conectados" + (seq.melhor > seq.atual ? " · recorde " + seq.melhor : "")));
+  chips.appendChild(c1);
+  const c2 = el("div","tchip");
+  c2.appendChild(el("b", null, p.elogios + " : " + p.atencoes));
+  c2.appendChild(el("span", null, "elogios : atenções (30 dias)"));
+  chips.appendChild(c2);
+  const selos = SELOS.filter(function(s){ return seq.melhor >= s.dias; });
+  const c3 = el("div","tchip");
+  c3.appendChild(el("b", null, selos.length ? selos.map(function(s){ return s.emoji; }).join(" ") : "—"));
+  c3.appendChild(el("span", null, selos.length ? "selos: " + selos.map(function(s){ return s.nome; }).join(", ") : "próximo selo: 🌾 7 dias"));
+  chips.appendChild(c3);
+  box.appendChild(chips);
+
+  if(p.atencoes && p.elogios / p.atencoes < 3){
+    box.appendChild(el("div","warnline","A proporção ideal é 5 elogios para cada ponto de atenção. Hora de reparar nos acertos de " + primeiroNome(parceiro()) + "."));
+  }
+  const ajuda = el("div","vazio-min","Elogio +4 · momento a dois +6 · missão cumprida +8 · ponto de atenção entendido +2. Sem registros, esfria 2 pontos por dia.");
+  ajuda.style.marginTop = "8px";
+  box.appendChild(ajuda);
+}
+
+function sparkline(serie){
+  const NS = "http://www.w3.org/2000/svg";
+  const W = 300, H = 44;
+  const svg = document.createElementNS(NS,"svg");
+  svg.setAttribute("viewBox","0 0 " + W + " " + H);
+  svg.setAttribute("class","spark");
+  svg.setAttribute("aria-label","Temperatura nos últimos 30 dias");
+  const n = serie.length;
+  const pts = serie.map(function(p, i){ return [ (i / (n - 1)) * (W - 4) + 2, H - 4 - (p.v / 100) * (H - 8) ]; });
+  const d = pts.map(function(p, i){ return (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ");
+  const area = document.createElementNS(NS,"path");
+  area.setAttribute("d", d + " L" + pts[n-1][0].toFixed(1) + "," + (H-2) + " L" + pts[0][0].toFixed(1) + "," + (H-2) + " Z");
+  area.setAttribute("fill","var(--warm-soft)");
+  svg.appendChild(area);
+  const linha = document.createElementNS(NS,"path");
+  linha.setAttribute("d", d); linha.setAttribute("fill","none"); linha.setAttribute("stroke","var(--gold)"); linha.setAttribute("stroke-width","2");
+  svg.appendChild(linha);
+  const wrap = el("div","spark-wrap");
+  wrap.appendChild(svg);
+  wrap.appendChild(el("span","vazio-min","últimos 30 dias"));
+  return wrap;
+}
+
+function chipsCategoria(selecionada){
+  const box = el("div","chips");
+  let atual = selecionada || "";
+  const botoes = [];
+  CASAL_CATS.forEach(function(c){
+    const b = el("button","chip", c.emoji + " " + c.rot); b.type = "button";
+    b.setAttribute("aria-pressed", String(atual === c.id));
+    b.addEventListener("click", function(){ atual = (atual === c.id) ? "" : c.id; botoes.forEach(function(x){ x.b.setAttribute("aria-pressed", String(atual === x.id)); }); });
+    botoes.push({ id:c.id, b:b });
+    box.appendChild(b);
+  });
+  return { wrap: box, valor: function(){ return atual; } };
+}
+
+function renderCasalAcoes(){
+  const box = $("#casal-acoes");
+  box.innerHTML = "";
+  box.appendChild(el("h2", null, "Registrar"));
+  const par = primeiroNome(parceiro());
+  const linha = el("div","acoes-casal");
+  [["elogio","💛 Elogiar " + par, "btn btn-primary"], ["atencao","⚠️ Ponto de atenção", "btn btn-ghost"], ["intimo","❤️ Momento a dois", "btn btn-ghost"]].forEach(function(p){
+    const b = el("button", p[2], p[1]); b.type = "button";
+    b.setAttribute("aria-pressed", String(S.formCasal === p[0]));
+    b.addEventListener("click", function(){ S.formCasal = (S.formCasal === p[0]) ? null : p[0]; renderCasalAcoes(); });
+    linha.appendChild(b);
+  });
+  box.appendChild(linha);
+  if(!S.formCasal) return;
+
+  const f = el("div","edit");
+  const tipo = S.formCasal;
+  let fTexto, fData, cat;
+  if(tipo === "elogio"){
+    f.appendChild(el("div","vazio-min","O que " + par + " fez que você gostou? Vale o pequeno também."));
+    fTexto = campo("Elogio","text","",{flex:"1 1 100%"}); fTexto.input.placeholder = "ex.: cuidou do jantar sem eu pedir"; fTexto.input.maxLength = 280;
+    f.appendChild(fTexto.wrap);
+    cat = chipsCategoria(""); f.appendChild(cat.wrap);
+  }else if(tipo === "atencao"){
+    f.appendChild(el("div","warnline","Fica 24 horas como rascunho só para você. Depois o app pergunta se ainda quer enviar — muita coisa esfria. " + par + " só pode responder “Entendi”, “Vamos conversar” ou “Não vi assim”."));
+    fTexto = campo("O que te incomodou","text","",{flex:"1 1 100%"}); fTexto.input.placeholder = "fale do fato e de como você se sentiu"; fTexto.input.maxLength = 280;
+    f.appendChild(fTexto.wrap);
+    cat = chipsCategoria(""); f.appendChild(cat.wrap);
+  }else{
+    f.appendChild(el("div","vazio-min","Só entre vocês. Conta pontos no termômetro e na sequência."));
+    const r = el("div","row");
+    fData = campo("Data","date", hojeISO(), {flex:"0 0 150px"});
+    fTexto = campo("Observação (opcional)","text","",{flex:"1 1 200px"}); fTexto.input.maxLength = 120;
+    r.appendChild(fData.wrap); r.appendChild(fTexto.wrap);
+    f.appendChild(r);
+  }
+  const acts = el("div","acts");
+  const ok = el("button","btn btn-primary btn-sm", tipo === "elogio" ? "Enviar elogio" : (tipo === "atencao" ? "Guardar rascunho" : "Registrar")); ok.type = "button";
+  ok.addEventListener("click", function(){
+    const texto = fTexto.input.value.trim();
+    if(tipo !== "intimo" && !texto){ fTexto.input.focus(); return; }
+    const dados = { tipo: tipo, texto: texto, categoria: cat ? cat.valor() : "intimidade", data: fData ? (fData.input.value || hojeISO()) : hojeISO() };
+    S.formCasal = null;
+    casalAdd(dados);
+    avisar(tipo === "elogio" ? "Elogio enviado para " + par + ". 💛" : (tipo === "atencao" ? "Guardado como rascunho. Você decide amanhã se envia." : "Momento registrado. ❤️"));
+  });
+  const no = el("button","btn btn-ghost btn-sm","Cancelar"); no.type = "button";
+  no.addEventListener("click", function(){ S.formCasal = null; renderCasalAcoes(); });
+  acts.appendChild(ok); acts.appendChild(no);
+  f.appendChild(acts);
+  box.appendChild(f);
+  setTimeout(function(){ fTexto.input.focus(); }, 30);
+}
+
+function renderMissao(){
+  const box = $("#casal-missao");
+  box.innerHTML = "";
+  const m = missaoDaSemana();
+  box.appendChild(el("h2", null, "Missão da semana"));
+  const t = el("div","missao-t");
+  t.appendChild(el("b", null, m.missao.t));
+  t.appendChild(el("span","pill", "★".repeat(m.missao.n)));
+  box.appendChild(t);
+  box.appendChild(el("div","missao-d", m.missao.d));
+
+  const conf = el("div","quem");
+  (S.casalNomes || []).forEach(function(n){
+    const ok = m.estado.confirmou.indexOf(n) >= 0;
+    const c = el("span","pchip"); c.setAttribute("aria-pressed", String(ok));
+    c.appendChild(avatarMini(n)); c.appendChild(el("span", null, primeiroNome(n) + (ok ? " ✓" : "")));
+    conf.appendChild(c);
+  });
+  box.appendChild(conf);
+
+  const acts = el("div","acts"); acts.style.marginTop = "10px";
+  if(m.estado.feitaEm){
+    box.appendChild(el("div","alerta ok","🎉 Missão cumprida pelos dois. +" + PONTOS.missao + " no termômetro."));
+  }else{
+    const eu = m.estado.confirmou.indexOf(S.eu) >= 0;
+    const b = el("button", eu ? "btn btn-ghost btn-sm" : "btn btn-primary btn-sm", eu ? "Desfazer minha confirmação" : "Cumprimos ✓"); b.type = "button";
+    b.addEventListener("click", function(){ casalMissao(eu ? "desfazer" : "confirmar"); });
+    acts.appendChild(b);
+    const tr = el("button","btn btn-ghost btn-sm","Trocar missão"); tr.type = "button";
+    tr.addEventListener("click", function(){ casalMissao("trocar"); });
+    acts.appendChild(tr);
+  }
+  box.appendChild(acts);
+  box.appendChild(el("div","vazio-min","Uma nova missão toda segunda-feira. Conta quando os dois confirmam."));
+}
+
+function idadeHoras(iso){ return (Date.now() - new Date(iso).getTime()) / 3600000; }
+
+function renderRascunhos(){
+  const box = $("#casal-rascunhos");
+  const ras = rascunhosMeus();
+  box.hidden = !ras.length;
+  box.innerHTML = "";
+  if(!ras.length) return;
+  box.appendChild(el("h2", null, "Seus rascunhos de ponto de atenção"));
+  ras.forEach(function(r){
+    const d = el("div","rascunho");
+    d.appendChild(el("div","rtexto", r.texto));
+    const h = idadeHoras(r.criadoEm);
+    const pronto = h >= 24;
+    d.appendChild(el("div","vazio-min", pronto ? "Já passou um dia. Ainda quer enviar para " + primeiroNome(parceiro()) + "?" : "Guardado há " + Math.max(1, Math.round(h)) + "h. Libera para envio em " + Math.ceil(24 - h) + "h."));
+    const acts = el("div","acts");
+    const env = el("button", pronto ? "btn btn-primary btn-sm" : "btn btn-ghost btn-sm", pronto ? "Enviar agora" : "Enviar mesmo assim"); env.type = "button";
+    env.addEventListener("click", function(){ casalPatch(r.id, { enviadoEm: true }); avisar("Ponto de atenção enviado."); });
+    const desc = el("button","btn btn-ghost btn-sm","Descartar"); desc.type = "button";
+    desc.addEventListener("click", function(){ casalDel(r.id); avisar("Rascunho descartado. Às vezes é o melhor."); });
+    acts.appendChild(env); acts.appendChild(desc);
+    d.appendChild(acts);
+    box.appendChild(d);
+  });
+}
+
+function renderCasalLista(){
+  const box = $("#casal-lista");
+  box.innerHTML = "";
+  const h = el("div","cart-h");
+  h.appendChild(el("h2", null, S.casalHist ? "Histórico completo" : "Últimos 30 dias"));
+  const tog = el("button","btn btn-ghost btn-sm", S.casalHist ? "Ver só 30 dias" : "Ver histórico"); tog.type = "button"; tog.style.marginLeft = "auto";
+  tog.addEventListener("click", function(){ S.casalHist = !S.casalHist; renderCasalLista(); });
+  h.appendChild(tog);
+  box.appendChild(h);
+
+  const de = addDias(hojeISO(), -30);
+  let regs = registrosCasal().filter(function(r){ return !(r.tipo === "atencao" && !r.enviadoEm); });
+  if(!S.casalHist) regs = regs.filter(function(r){ return dataDoRegistro(r) >= de; });
+  regs.sort(function(a,b){ return (b.enviadoEm || b.criadoEm || "") < (a.enviadoEm || a.criadoEm || "") ? -1 : 1; });
+  if(!regs.length){
+    const v = el("div","mes-vazio");
+    v.appendChild(el("b", null, "Nada registrado ainda"));
+    v.appendChild(el("div", null, "Comece com um elogio. É o jeito mais rápido de aquecer o termômetro."));
+    box.appendChild(v);
+    return;
+  }
+  const ul = el("ul");
+  regs.forEach(function(r){ ul.appendChild(linhaCasal(r)); });
+  box.appendChild(ul);
+}
+
+function linhaCasal(r){
+  const li = el("li","reg reg-" + r.tipo);
+  const ic = el("div","reg-ic", r.tipo === "elogio" ? "💛" : (r.tipo === "atencao" ? "⚠️" : "❤️"));
+  li.appendChild(ic);
+  const main = el("div","conta-main");
+  const tit = el("span","conta-desc");
+  if(r.tipo === "intimo") tit.textContent = "Momento a dois" + (r.texto ? " · " + r.texto : "");
+  else tit.textContent = r.texto;
+  main.appendChild(tit);
+  const partes = [];
+  partes.push(r.de === S.eu ? "você → " + primeiroNome(r.para) : primeiroNome(r.de) + " → você");
+  partes.push(rotuloRelativo(dataDoRegistro(r)));
+  const c = CASAL_CAT[r.categoria];
+  if(c) partes.push(c.emoji + " " + c.rot);
+  if(r.tipo === "atencao" && r.resposta) partes.push({ entendi:"✔ Entendi", conversar:"🗣 Vamos conversar", naoVi:"🤔 Não vi assim" }[r.resposta]);
+  main.appendChild(el("span","conta-meta", partes.join(" · ")));
+  if(r.tipo === "atencao" && !r.resposta && r.para === S.eu){
+    const resp = el("div","acts"); resp.style.marginTop = "6px";
+    [["entendi","Entendi"],["conversar","Vamos conversar"],["naoVi","Não vi assim"]].forEach(function(p){
+      const b = el("button", p[0] === "entendi" ? "btn btn-primary btn-sm" : "btn btn-ghost btn-sm", p[1]); b.type = "button";
+      b.addEventListener("click", function(){ casalPatch(r.id, { resposta: p[0] }); });
+      resp.appendChild(b);
+    });
+    main.appendChild(resp);
+  }
+  li.appendChild(main);
+  if(r.de === S.eu){
+    const x = el("button","dots","×"); x.type = "button"; x.title = "Excluir"; x.setAttribute("aria-label","Excluir registro");
+    x.addEventListener("click", function(){ casalDel(r.id); });
+    li.appendChild(x);
+  }else li.appendChild(el("span"));
+  return li;
+}
+
+/* cartão compacto para o Início */
+function cartaoCasalInicio(bloco, fechar){
+  if(!souDoCasal()) return;
+  const c = bloco("Nós dois", "casal", "Abrir Nós dois →");
+  const t = termometro(), seq = sequencia(), m = missaoDaSemana();
+  const g = el("div","termo-topo");
+  const n = el("div","termo-num"); n.appendChild(el("span","v num", String(t.valor))); n.appendChild(el("span","s","/100")); g.appendChild(n);
+  const fx = el("div","termo-faixa"); fx.appendChild(el("b", null, t.faixa.emoji + " " + t.faixa.nome)); fx.appendChild(el("span", null, (seq.atual ? seq.atual + (seq.atual === 1 ? " dia conectado" : " dias conectados") : "sem sequência") + " · missão: " + m.missao.t + (m.estado.feitaEm ? " ✓" : ""))); g.appendChild(fx);
+  c.appendChild(g);
+  const barra = el("div","termo-barra"); const marca = el("i"); marca.style.left = t.valor + "%"; barra.appendChild(marca); c.appendChild(barra);
+  const pend = registrosCasal().filter(function(r){ return r.tipo === "atencao" && r.enviadoEm && !r.resposta && r.para === S.eu; }).length;
+  if(pend) c.appendChild(el("div","warnline", pend + (pend > 1 ? " pontos de atenção esperam" : " ponto de atenção espera") + " sua resposta."));
+  fechar(c);
 }
 
 /* ============ início ============ */
@@ -3263,6 +3822,7 @@ renderResumo();
 renderContas();
 renderAgenda();
 renderInicio();
+renderCasal();
 if(!S.eu) abrirPorta();
 
 atualizarAgora().then(agendarPoll);
