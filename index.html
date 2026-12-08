@@ -462,6 +462,13 @@ ul{list-style:none;margin:0;padding:0}
 /* ---------- depósitos ---------- */
 .dep{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:8px 13px}
 .dep + .dep{border-top:1px solid var(--line-soft)}
+.dep .conta-meta{display:inline-flex;align-items:center;gap:5px}
+.dep-resumo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 13px;border-top:1px solid var(--line);background:var(--surface-2)}
+.dep-resumo .k{display:inline-flex;align-items:center;gap:7px;font-size:13px}
+.dep-resumo .v{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:13px;color:var(--ink-2)}
+.dep-resumo .geral{grid-column:1 / -1;display:flex;justify-content:space-between;align-items:baseline;margin-top:4px;padding-top:8px;border-top:1px dashed var(--line)}
+.dep-resumo .geral .k{font-weight:600;color:var(--ink)}
+.dep-resumo .geral .v{font-weight:600;color:var(--warm);font-size:15px}
 
 /* ---------- categorias do mês ---------- */
 .catrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:baseline;padding:5px 0}
@@ -748,6 +755,8 @@ img{max-width:100%}
 const USUARIO_URL = (new URLSearchParams(location.search).get("u") || "").replace(/[^\p{L}\p{N} .'\-]/gu, "").trim().slice(0, 40);
 const URL_BASE    = location.origin + location.pathname;
 const API_URL     = "https://script.google.com/macros/s/AKfycbx4Lmp8x7O6ArlO2M5btxe01IOan9F5UJrsmGzMBXm8_RV7eeOpjKJJB261_9kr8TBH/exec";
+const ONESIGNAL_APP_ID = "037c0b6b-787c-47f6-bf94-c162bce558ec";   // preenchido pelo build do app instalável (pwa/build.js); vazio = sem push
+const ONESIGNAL_SAFARI_ID = "web.onesignal.auto.4058b815-86ea-44b3-9131-733c406f5a63";
 
 /* ============ constantes do domínio ============ */
 const UNIDADES = ["un","kg","g","L","ml","pct","cx","dz","bandeja","fardo"];
@@ -866,6 +875,8 @@ function aplicar(est){
   if(!S.casal.registros) S.casal.registros = [];
   if(!S.casal.missoes) S.casal.missoes = {};
   S.casalNomes = est.casalNomes || [];
+  if(S.abaPendente === "casal" && souDoCasal()){ S.aba = "casal"; ls("nf.aba", "casal"); }
+  S.abaPendente = null;
   if(!S.mesAtivo || !S.meses.some(function(m){ return m.id === S.mesAtivo; })) S.mesAtivo = escolherMesInicial();
   S.carregando = false;
   S.offline = false;
@@ -1406,6 +1417,7 @@ $("#gate-form").addEventListener("submit", ev=>{
   $("#gate").hidden = true;
   renderTudo();
   renderInicio(); renderCasal();
+  pushVincularNome();
 });
 $("#b-eu").addEventListener("click", abrirPorta);
 
@@ -1578,7 +1590,9 @@ function addDeposito(dados){
   novo.depositos = (novo.depositos || []).concat([{
     id: "d" + uid().slice(0,10),
     data: dados.data,
-    origem: dados.origem,
+    quem: dados.quem || "",
+    finalidade: dados.finalidade || "",
+    origem: dados.origem || (dados.quem + (dados.finalidade ? " - " + dados.finalidade : "")),
     valor: num(dados.valor)
   }]);
   return gravarMes(novo);
@@ -2025,42 +2039,70 @@ function renderDepositos(m){
   h.appendChild(el("span","pill", money(tot)));
   box.appendChild(h);
 
+  const lista = (m && m.depositos || []).slice().sort(function(a,b){ return a.data < b.data ? -1 : 1; });
   const ul = el("ul");
-  (m && m.depositos || []).slice().sort(function(a,b){ return a.data < b.data ? -1 : 1; }).forEach(function(d){
+  lista.forEach(function(d){
+    const q = quemDepositou(d), fin = finalidadeDeposito(d);
     const li = el("li","dep");
     const dia = el("div","dia");
     dia.appendChild(el("b", null, String(diaDe(d.data))));
     dia.appendChild(el("span", null, diaSemana(d.data)));
     li.appendChild(dia);
     const main = el("div","conta-main");
-    main.appendChild(el("span","conta-desc", d.origem));
-    main.appendChild(el("span","conta-meta", "depósito"));
+    main.appendChild(el("span","conta-desc", fin || "Depósito"));
+    const meta = el("span","conta-meta");
+    if(q){ meta.appendChild(avatarMini(q)); meta.appendChild(el("span", null, q)); }
+    else meta.appendChild(el("span", null, "depósito"));
+    main.appendChild(meta);
     li.appendChild(main);
     li.appendChild(el("div","conta-val", money(d.valor)));
     const x = el("button","dots","×");
     x.type = "button";
-    x.setAttribute("aria-label","Excluir depósito de " + d.origem);
+    x.setAttribute("aria-label","Excluir depósito de " + (q || d.origem));
     x.addEventListener("click", function(){ delDeposito(d.id); });
     li.appendChild(x);
     ul.appendChild(li);
   });
   box.appendChild(ul);
 
+  /* soma por quem depositou + soma geral */
+  if(lista.length){
+    const porQuem = {};
+    lista.forEach(function(d){ const q = quemDepositou(d) || "Sem nome"; porQuem[q] = (porQuem[q] || 0) + num(d.valor); });
+    const res = el("div","dep-resumo");
+    Object.keys(porQuem).sort(function(a,b){ return porQuem[b] - porQuem[a]; }).forEach(function(q){
+      const k = el("span","k");
+      if(q !== "Sem nome") k.appendChild(avatarMini(q));
+      k.appendChild(el("span", null, q));
+      res.appendChild(k);
+      res.appendChild(el("span","v num", money(porQuem[q])));
+    });
+    const g = el("div","geral");
+    g.appendChild(el("span","k","Total depositado"));
+    g.appendChild(el("span","v num", money(tot)));
+    res.appendChild(g);
+    box.appendChild(res);
+  }
+
   const f = el("form","edit");
   const r = el("div","row");
   const fDia = campo("Dia","number","",{flex:"0 0 74px", min:"1"});
-  const fOr  = campo("Origem","text","",{flex:"1 1 130px"});
-  fOr.input.setAttribute("list","dl-origens");
+  const nomes = (S.familia || []).slice();
+  if(S.eu && nomes.indexOf(S.eu) < 0) nomes.unshift(S.eu);
+  const fQuem = campoSelect("Quem depositou", nomes.map(function(n){ return [n, n]; }), S.eu || nomes[0] || "", {flex:"0 0 150px"});
+  const fFin  = campo("Finalidade","text","",{flex:"1 1 150px"});
+  fFin.input.setAttribute("list","dl-finalidades");
+  fFin.input.placeholder = "ex.: salário, Unimed, extra";
   const fVal = campo("Valor","number","",{flex:"0 0 118px", step:"0.01", min:"0"});
-  [fDia,fOr,fVal].forEach(function(c){ r.appendChild(c.wrap); });
+  [fDia,fQuem,fFin,fVal].forEach(function(c){ r.appendChild(c.wrap); });
   const b = el("button","btn btn-ghost btn-sm","Somar depósito"); b.type = "submit";
   r.appendChild(b);
   f.appendChild(r);
 
-  const dl = el("datalist"); dl.id = "dl-origens";
-  const origens = {};
-  (S.meses||[]).forEach(function(x){ (x.depositos||[]).forEach(function(d){ origens[d.origem] = 1; }); });
-  Object.keys(origens).forEach(function(o){ const op = el("option"); op.value = o; dl.appendChild(op); });
+  const dl = el("datalist"); dl.id = "dl-finalidades";
+  const fins = {};
+  (S.meses||[]).forEach(function(x){ (x.depositos||[]).forEach(function(d){ const fi = finalidadeDeposito(d); if(fi) fins[fi] = 1; }); });
+  Object.keys(fins).sort().forEach(function(o){ const op = el("option"); op.value = o; dl.appendChild(op); });
   f.appendChild(dl);
 
   f.addEventListener("submit", function(ev){
@@ -2068,12 +2110,31 @@ function renderDepositos(m){
     if(!m) return;
     const limite = ultimoDia(Number(m.id.slice(0,4)), Number(m.id.slice(5,7)));
     const dia = Math.min(Math.max(Number(fDia.input.value) || 1, 1), limite);
-    const origem = fOr.input.value.trim();
+    const quem = fQuem.input.value;
+    const finalidade = fFin.input.value.trim();
     const valor = Number(fVal.input.value) || 0;
-    if(!origem || !valor) return;
-    addDeposito({ data: m.id + "-" + String(dia).padStart(2,"0"), origem: origem, valor: valor });
+    if(!quem || !valor) return;
+    addDeposito({ data: m.id + "-" + String(dia).padStart(2,"0"), quem: quem, finalidade: finalidade, valor: valor });
   });
   box.appendChild(f);
+}
+
+/* Depósitos antigos só têm "origem" (ex.: "DANIEL - UNIMED"); os novos têm quem + finalidade. */
+function quemDepositou(d){
+  if(d.quem) return d.quem;
+  const o = String(d.origem || "").trim();
+  if(!o) return "";
+  const cab = o.split(/\s*[-–—:]\s*/)[0].trim().toLowerCase();
+  const achou = (S.familia || []).find(function(n){ return n.toLowerCase() === cab || primeiroNome(n).toLowerCase() === cab; });
+  return achou || "";
+}
+function finalidadeDeposito(d){
+  if(d.finalidade) return d.finalidade;
+  const o = String(d.origem || "").trim();
+  if(!o) return "";
+  const partes = o.split(/\s*[-–—:]\s*/);
+  if(partes.length > 1 && quemDepositou(d)) return partes.slice(1).join(" - ").trim();
+  return quemDepositou(d) ? "" : o;
 }
 
 function renderSaldo(m, t){
@@ -3291,6 +3352,9 @@ function renderInicio(){
   /* nós dois (só o casal vê) */
   cartaoCasalInicio(bloco, fechar);
 
+  /* notificações neste aparelho */
+  cartaoNotificacoes(bloco, fechar);
+
   /* link pessoal */
   const meta = el("section","card meta");
   meta.appendChild(el("div", null, "Todo mundo que abrir o link vê as mesmas coisas, ao vivo. Seu link pessoal (já entra com o seu nome) — toque para copiar:"));
@@ -3804,8 +3868,124 @@ function cartaoCasalInicio(bloco, fechar){
   fechar(c);
 }
 
+/* ============================================================
+   NOTIFICAÇÕES NO APARELHO (push pelo OneSignal)
+   O servidor manda os avisos para o "nome" da pessoa (external_id).
+   Aqui a gente só: carrega o SDK, vincula o nome ao aparelho e pede permissão.
+   ============================================================ */
+const PUSH = { ativo: !!ONESIGNAL_APP_ID, https: location.protocol === "https:", pronto:false, suporte:null, permissao:"default", inscrito:false, erro:"" };
+
+function pushIniciar(){
+  if(!PUSH.ativo || !PUSH.https) return;
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  window.OneSignalDeferred.push(async function(OneSignal){
+    try{
+      const base = location.pathname.replace(/[^/]*$/, "");          // ex.: /nossa-familia/
+      await OneSignal.init({
+        appId: ONESIGNAL_APP_ID,
+        safari_web_id: ONESIGNAL_SAFARI_ID,
+        serviceWorkerPath: base.replace(/^\//, "") + "sw.js",         // reaproveita o nosso service worker
+        serviceWorkerParam: { scope: base },
+        notifyButton: { enable:false },
+        promptOptions: { slidedown: { prompts: [] } }
+      });
+      PUSH.pronto = true;
+      PUSH.suporte = OneSignal.Notifications.isPushSupported();
+      PUSH.permissao = OneSignal.Notifications.permission ? "granted" : (Notification && Notification.permission === "denied" ? "denied" : "default");
+      PUSH.inscrito = !!OneSignal.User.PushSubscription.optedIn;
+      OneSignal.Notifications.addEventListener("permissionChange", function(ok){ PUSH.permissao = ok ? "granted" : "denied"; renderInicio(); });
+      OneSignal.User.PushSubscription.addEventListener("change", function(ev){ PUSH.inscrito = !!(ev && ev.current && ev.current.optedIn); renderInicio(); });
+      pushVincularNome();
+    }catch(e){ PUSH.erro = (e && e.message) || String(e); }
+    renderInicio();
+  });
+  if(!document.getElementById("onesignal-sdk")){
+    const s = document.createElement("script");
+    s.id = "onesignal-sdk"; s.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js"; s.defer = true;
+    s.onerror = function(){ PUSH.erro = "não deu para carregar o serviço de notificações"; renderInicio(); };
+    document.head.appendChild(s);
+  }
+}
+
+/* o nome da pessoa vira o endereço da notificação */
+function pushVincularNome(){
+  if(!PUSH.ativo || !S.eu) return;
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  window.OneSignalDeferred.push(async function(OneSignal){
+    try{ await OneSignal.login(S.eu); }catch(e){}
+  });
+}
+
+function pushAtivar(){
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  window.OneSignalDeferred.push(async function(OneSignal){
+    try{
+      await OneSignal.Notifications.requestPermission();
+      if(OneSignal.Notifications.permission){ await OneSignal.User.PushSubscription.optIn(); await OneSignal.login(S.eu); }
+      PUSH.permissao = OneSignal.Notifications.permission ? "granted" : "denied";
+      PUSH.inscrito = !!OneSignal.User.PushSubscription.optedIn;
+    }catch(e){ PUSH.erro = (e && e.message) || String(e); }
+    renderInicio();
+  });
+}
+function pushDesativar(){
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  window.OneSignalDeferred.push(async function(OneSignal){
+    try{ await OneSignal.User.PushSubscription.optOut(); PUSH.inscrito = false; }catch(e){}
+    renderInicio();
+  });
+}
+
+function ehIphone(){ return /iPhone|iPad|iPod/.test(navigator.userAgent) && !window.MSStream; }
+function instaladoNaTela(){ return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; }
+
+function cartaoNotificacoes(bloco, fechar){
+  if(!PUSH.ativo) return;
+  const c = bloco("Notificações neste aparelho", null);
+  const avisos = el("div","vazio-min","Você recebe: contas que vencem hoje e amanhã (todo dia às 8h)" + (souDoCasal() ? ", elogios, pontos de atenção e missão do Nós dois." : "."));
+  c.appendChild(avisos);
+  const acts = el("div","acts"); acts.style.marginTop = "8px";
+
+  if(!PUSH.https){
+    c.appendChild(el("div","warnline","As notificações só funcionam no app instalado (link do GitHub)."));
+  }else if(PUSH.erro){
+    c.appendChild(el("div","warnline","Não deu para ligar as notificações agora: " + PUSH.erro));
+  }else if(!PUSH.pronto){
+    c.appendChild(el("div","vazio-min","Carregando…"));
+  }else if(ehIphone() && !instaladoNaTela()){
+    c.appendChild(el("div","warnline","No iPhone, as notificações só funcionam com o app instalado na tela inicial: toque em Compartilhar → “Adicionar à Tela de Início” e abra por lá."));
+  }else if(PUSH.suporte === false){
+    c.appendChild(el("div","warnline","Este navegador não aceita notificações. No celular, use o app instalado."));
+  }else if(PUSH.permissao === "denied"){
+    c.appendChild(el("div","warnline","As notificações estão bloqueadas nas configurações do navegador para este site. Libere lá e volte aqui."));
+  }else if(PUSH.permissao === "granted" && PUSH.inscrito){
+    const ok = el("div","alerta ok");
+    ok.appendChild(el("span", null, "🔔"));
+    const t = el("div"); t.appendChild(el("b", null, "Ativadas para " + (S.eu || "você"))); t.appendChild(document.createTextNode(" neste aparelho."));
+    ok.appendChild(t); c.appendChild(ok);
+    const teste = el("button","btn btn-ghost btn-sm","Enviar um teste"); teste.type = "button";
+    teste.addEventListener("click", function(){
+      teste.disabled = true; teste.textContent = "Enviando…";
+      chamar("apiNotificarTeste", S.eu).then(function(){ avisar("Teste enviado. Deve chegar em alguns segundos."); })
+        .catch(function(e){ avisar("Não foi: " + ((e && e.message) || e)); })
+        .then(function(){ teste.disabled = false; teste.textContent = "Enviar um teste"; });
+    });
+    const off = el("button","btn btn-ghost btn-sm","Desativar aqui"); off.type = "button";
+    off.addEventListener("click", pushDesativar);
+    acts.appendChild(teste); acts.appendChild(off);
+  }else{
+    const on = el("button","btn btn-primary btn-sm","Ativar notificações"); on.type = "button";
+    on.addEventListener("click", pushAtivar);
+    acts.appendChild(on);
+    c.appendChild(el("div","vazio-min","Cada pessoa ativa no próprio celular, uma vez. O aviso vai para o nome que está no topo do app."));
+  }
+  if(acts.childNodes.length) c.appendChild(acts);
+  fechar(c);
+}
+
 /* ============ início ============ */
 montarSelects();
+pushIniciar();
 
 const sync = el("span","sync");
 sync.id = "sync";
@@ -3813,6 +3993,18 @@ const barra = document.querySelector(".topbar-in");
 if(barra) barra.insertBefore(sync, document.getElementById("b-eu"));
 
 if(USUARIO_URL && !ls("nf.nome")) ls("nf.nome", USUARIO_URL);
+
+/* a notificação abre o app já na aba certa (…/#contas, …/#casal) */
+function abaDoHash(){
+  const h = (location.hash || "").replace("#", "");
+  if(["inicio","agenda","compras","contas","ano","brasao","casal"].indexOf(h) < 0) return false;
+  if(h === "casal" && !souDoCasal()){ S.abaPendente = "casal"; history.replaceState(null, "", location.pathname + location.search); return false; }
+  S.aba = h; ls("nf.aba", h);
+  history.replaceState(null, "", location.pathname + location.search);
+  return true;
+}
+abaDoHash();
+window.addEventListener("hashchange", function(){ if(abaDoHash()) trocarAba(S.aba); });
 
 renderEu();
 renderModos();
