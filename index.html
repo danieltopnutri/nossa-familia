@@ -178,6 +178,12 @@ ul{list-style:none;margin:0;padding:0}
 .tab.add{border-style:dashed;color:var(--bar-muted)}
 .tab.nova input{color:var(--bar-fg)}
 .tab.nova input::placeholder{color:var(--bar-muted)}
+.tab.ano{padding:0;border-color:var(--gold);background:rgba(201,162,39,.12)}
+.tab.ano select{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--gold);font-weight:700;font-size:13.5px;padding:5px 26px 5px 12px;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23C9A227' stroke-width='1.6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center}
+.tab.ano select:focus{outline:none}
+.tab.ano select option{color:var(--ink);background:var(--surface)}
+.tabs .sep{flex:none;width:1px;align-self:stretch;background:var(--bar-line);margin:0 2px}
 
 /* ---------- layout ---------- */
 .wrap{
@@ -418,8 +424,12 @@ ul{list-style:none;margin:0;padding:0}
 .hero .grande .n{font-size:clamp(24px,7vw,34px)}
 
 /* ---------- contas: números do mês ---------- */
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line-soft);border-radius:var(--r);overflow:hidden}
-.kpi{background:var(--surface);padding:11px 13px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line-soft);border-radius:var(--r);overflow:hidden;border:1px solid var(--line-soft)}
+@media (max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--surface);padding:11px 13px;min-width:0}
+.kpi.destaque{background:var(--warm-soft)}
+.kpi.destaque .k{color:var(--warm)}
+.kpi .v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kpi .k{display:block;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);margin-bottom:2px}
 .kpi .v{display:block;font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:17px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
 .kpi .s{display:block;font-size:11.5px;color:var(--ink-3);margin-top:1px}
@@ -835,7 +845,7 @@ const S = {
   editando:null, confirmando:null,
   aba: ls("nf.aba") || "inicio",
   meses:[], mesAtivo: ls("nf.mes") || null, anoAtivo:null,
-  filtroConta:"todas", editandoConta:null,
+  filtroConta:"todas", editandoConta:null, anoContas: ls("nf.anoContas") || null,
   eventos:[], datas:[], familia:[],
   calMes:null, calDia:null, filtroPessoa:"todos",
   editandoEv:null, editandoData:null, formEvAberto:false, formDataAberto:false,
@@ -1778,8 +1788,27 @@ function renderMeses(){
   const nav = $("#meses");
   if(!nav) return;
   nav.innerHTML = "";
-  const ms = mesesOrdenados();
+  const todos = mesesOrdenados();
   const hoje = hojeISO().slice(0,7);
+  const anos = []; todos.forEach(function(m){ const a = m.id.slice(0,4); if(anos.indexOf(a) < 0) anos.push(a); });
+  if(!anos.length){ const g0 = el("button","tab add","+ próximo mês"); g0.type = "button"; g0.addEventListener("click", function(){ gerarProximoMes(); renderMeses(); }); nav.appendChild(g0); return; }
+  /* o ano acompanha o mês ativo; a lista permite trocar de ano */
+  const anoAtivo = S.mesAtivo ? S.mesAtivo.slice(0,4) : (anos.indexOf(hoje.slice(0,4)) >= 0 ? hoje.slice(0,4) : anos[anos.length-1]);
+  S.anoContas = anoAtivo; ls("nf.anoContas", anoAtivo);
+  const wrapAno = el("div","tab ano");
+  const sel = el("select"); sel.setAttribute("aria-label","Ano das contas");
+  anos.forEach(function(a){ const o = el("option", null, a); o.value = a; sel.appendChild(o); });
+  sel.value = anoAtivo;
+  sel.addEventListener("change", function(){
+    const a = sel.value;
+    const doAno = todos.filter(function(m){ return m.id.slice(0,4) === a; });
+    const alvo = doAno.some(function(m){ return m.id === hoje; }) ? hoje : doAno[0].id;
+    S.mesAtivo = alvo; ls("nf.mes", alvo); S.editandoConta = null; renderContas(); renderMeses();
+  });
+  wrapAno.appendChild(sel);
+  nav.appendChild(wrapAno);
+  nav.appendChild(el("span","sep"));
+  const ms = todos.filter(function(m){ return m.id.slice(0,4) === anoAtivo; });
   ms.forEach(function(m){
     const t = totaisDoMes(m);
     const b = el("button","tab");
@@ -1791,6 +1820,7 @@ function renderMeses(){
       S.mesAtivo = m.id; ls("nf.mes", m.id); S.editandoConta = null; renderContas(); renderMeses();
     });
     nav.appendChild(b);
+    if(m.id === S.mesAtivo) setTimeout(function(){ try{ b.scrollIntoView({ block:"nearest", inline:"center" }); }catch(e){} }, 0);
   });
   const g = el("button","tab add","+ próximo mês");
   g.type = "button";
@@ -1875,8 +1905,8 @@ function renderContas(){
   /* --- números do mês --- */
   const k = $("#mes-kpis");
   k.innerHTML = "";
-  function kpi(rot, valor, sub, cls){
-    const d = el("div","kpi");
+  function kpi(rot, valor, sub, cls, destaque){
+    const d = el("div","kpi" + (destaque ? " destaque" : ""));
     d.appendChild(el("span","k", rot));
     d.appendChild(el("span","v" + (cls ? " " + cls : ""), valor));
     if(sub) d.appendChild(el("span","s", sub));
@@ -1885,10 +1915,15 @@ function renderContas(){
   const contasMes = m ? (m.contas||[]) : [];
   const nPagas = contasMes.filter(function(c){ return c.status === "Pago"; }).length;
   const nAgend = contasMes.filter(function(c){ return c.status === "Agendado"; }).length;
+  const nAberto = contasMes.filter(function(c){ return c.status !== "Pago" && c.status !== "Agendado"; }).length;
+  const aindaPagar = t.agendado + t.apagar;
+  /* linha 1: o todo, o que já saiu, o que ainda vai sair */
   kpi("Despesas do mês", money(t.total), contasMes.length + " lançamentos", "v-warm");
-  kpi("Já pago", money(t.pago), nPagas + (nPagas === 1 ? " conta" : " contas"));
+  kpi("Já pago", money(t.pago), nPagas + (nPagas === 1 ? " conta paga" : " contas pagas"));
+  kpi("Ainda a pagar", money(aindaPagar), aindaPagar ? (nAgend + nAberto) + (nAgend + nAberto === 1 ? " conta" : " contas") + " · agendado + em aberto" : "tudo pago", "v-warm", true);
+  /* linha 2: como o "ainda a pagar" se divide, e o saldo */
   kpi("Agendado", money(t.agendado), nAgend ? nAgend + (nAgend === 1 ? " conta programada" : " contas programadas") : "nada agendado", "v-pos");
-  kpi("Falta pagar", money(t.apagar), t.nVencidas ? t.nVencidas + " vencida" + (t.nVencidas>1?"s":"") + " · " + money(t.vencido) : "em dia", t.nVencidas ? "v-neg" : "");
+  kpi("Em aberto", money(t.apagar), t.nVencidas ? t.nVencidas + " vencida" + (t.nVencidas>1?"s":"") + " · " + money(t.vencido) : (nAberto ? nAberto + (nAberto === 1 ? " conta a pagar" : " contas a pagar") : "em dia"), t.nVencidas ? "v-neg" : "");
   kpi("Saldo do mês", money(t.saldo), money(t.depositos) + " depositado", t.saldo < 0 ? "v-neg" : "v-pos");
 
   /* --- lista --- */
@@ -3342,7 +3377,7 @@ function renderInicio(){
   else{
     const t = totaisDoMes(m);
     const k = el("div","kpis"); k.style.marginBottom = "4px"; k.style.gridTemplateColumns = "repeat(2,1fr)";
-    [["Despesas", money(t.total), "v-warm"], ["Já pago", money(t.pago), ""], ["Falta pagar", money(t.apagar), t.nVencidas ? "v-neg" : ""], ["Saldo", money(t.saldo), t.saldo < 0 ? "v-neg" : "v-pos"]].forEach(function(p){
+    [["Despesas", money(t.total), "v-warm"], ["Já pago", money(t.pago), ""], ["Ainda a pagar", money(t.agendado + t.apagar), t.nVencidas ? "v-neg" : ""], ["Saldo", money(t.saldo), t.saldo < 0 ? "v-neg" : "v-pos"]].forEach(function(p){
       const d = el("div","kpi"); d.appendChild(el("span","k", p[0])); d.appendChild(el("span","v " + p[2], p[1])); k.appendChild(d);
     });
     c6.appendChild(k);
