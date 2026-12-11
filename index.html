@@ -593,6 +593,12 @@ table.ano-tab tfoot td:first-child{font-family:var(--font-ui)}
 .cal-d.hoje::before{content:"";position:absolute;inset:3px;border-radius:7px;border:1.5px solid var(--accent);pointer-events:none}
 .cal-d[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .cal-d[aria-pressed="true"].hoje::before{border-color:var(--paper)}
+.cal-d .anel{position:absolute;inset:2px;border-radius:50%;pointer-events:none;
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 2.5px))}
+.cal-d[aria-pressed="true"] .anel{inset:1px;opacity:.9}
+.cal-d.hoje .anel{inset:0}
+.cal-d.hoje::before{inset:4px}
+.cal-leg i.pessoa{width:10px;height:10px}
 .cal-d .pts{display:flex;gap:2px;height:5px}
 .cal-d .pts i{width:5px;height:5px;border-radius:50%;display:block;background:var(--accent)}
 .cal-d .pts i.dt{background:var(--warm)}
@@ -821,7 +827,14 @@ function palpitarCategoria(nome){
   for(const cat in PALPITE){ if(PALPITE[cat].some(k=> n.includes(norm(k)))) return cat; }
   return "outros";
 }
+/* Cores fixas e bem distintas para os membros da família (na ordem do cadastro); outros nomes ganham uma cor derivada do nome. */
+const CORES_FAMILIA = ["#1B2A6B","#B5542B","#2F6B3F","#6B3FA0","#1F7A8C","#9E6F12","#A63232","#3C4568"];
 function corDe(nome){
+  try{
+    const fam = (typeof S !== "undefined" && S.familia) || [];
+    const i = fam.indexOf(nome);
+    if(i >= 0) return CORES_FAMILIA[i % CORES_FAMILIA.length];
+  }catch(e){}
   let h=0; const n = norm(nome)||"?";
   for(let i=0;i<n.length;i++) h = (h*31 + n.charCodeAt(i)) % 360;
   return "hsl("+h+" 46% 38%)";
@@ -2541,12 +2554,34 @@ function duracaoTexto(min){
 }
 
 /* ---------- ocorrências de compromissos ---------- */
+/* Quantos dias o compromisso ocupa (1 = só o dia marcado). */
+function duracaoDias(ev){
+  if(!ev.fim || ev.fim <= ev.data) return 1;
+  return Math.min(366, diasEntre(ev.data, ev.fim) + 1);
+}
+
+/* Devolve [{iso, n, total}]: cada dia em que o compromisso acontece dentro do período.
+   Um compromisso de vários dias (ev.fim) aparece em cada dia do intervalo, com "dia n de total". */
 function ocorrencias(ev, de, ate){
-  const fim = (ev.ate && ev.ate < ate) ? ev.ate : ate;
+  const total = duracaoDias(ev);
+  const inicios = iniciosDeOcorrencia(ev, total > 1 ? addDias(de, -(total - 1)) : de, ate);
   const exc = new Set(ev.excecoes || []);
   const out = [];
+  inicios.forEach(function(ini){
+    for(let k = 0; k < total; k++){
+      const iso = k ? addDias(ini, k) : ini;
+      if(iso >= de && iso <= ate && !exc.has(iso)) out.push({ iso:iso, n:k+1, total:total });
+    }
+  });
+  return out;
+}
+
+/* Dias de INÍCIO das ocorrências (sem considerar a duração em dias). */
+function iniciosDeOcorrencia(ev, de, ate){
+  const fim = (ev.ate && ev.ate < ate) ? ev.ate : ate;
+  const out = [];
   if(!ev.data || ev.data > fim) return out;
-  const push = function(iso){ if(iso >= de && iso <= fim && !exc.has(iso)) out.push(iso); };
+  const push = function(iso){ if(iso >= de && iso <= fim) out.push(iso); };
   if(!ev.repete || ev.repete === "nao"){ push(ev.data); return out; }
 
   const base = deISO(ev.data);
@@ -2591,7 +2626,7 @@ function ocorrenciasNoPeriodo(de, ate, filtrar){
   const out = [];
   (S.eventos || []).forEach(function(ev){
     if(filtrar && !pessoaConta(ev)) return;
-    ocorrencias(ev, de, ate).forEach(function(iso){ out.push({ ev:ev, data:iso }); });
+    ocorrencias(ev, de, ate).forEach(function(o){ out.push({ ev:ev, data:o.iso, n:o.n, total:o.total }); });
   });
   out.sort(function(a,b){
     if(a.data !== b.data) return a.data < b.data ? -1 : 1;
@@ -2732,7 +2767,7 @@ function campoCheck(label, marcado){
 
 function linhaEvento(o, mostrarData){
   const ev = o.ev, iso = o.data;
-  const passado = iso < hojeISO() || (iso === hojeISO() && ev.hora && ev.hora < new Date().toTimeString().slice(0,5) && !ev.duracao);
+  const passado = iso < hojeISO() || (iso === hojeISO() && ev.hora && ev.hora < new Date().toTimeString().slice(0,5) && !ev.duracao && o.total === 1);
   const li = el("li","evt" + (passado ? " passado" : ""));
 
   const h = el("div","hora" + (ev.hora ? "" : " dia-todo"));
@@ -2753,6 +2788,7 @@ function linhaEvento(o, mostrarData){
   main.appendChild(tit);
   const partes = [];
   if(mostrarData) partes.push(dataLonga(iso));
+  if(o.total > 1) partes.push((o.n === 1 ? o.total + " dias" : "dia " + o.n + " de " + o.total) + " · até " + dataCurta(ev.fim));
   partes.push((CAT_EV[ev.categoria] || CAT_EV.Outros).emoji + " " + (ev.categoria || "Outros"));
   if(ev.local) partes.push("📍 " + ev.local);
   if(ev.obs) partes.push(ev.obs);
@@ -2777,9 +2813,12 @@ function formEvento(ev, iso, aoSalvar, aoCancelar){
   fTit.input.placeholder = "ex.: Dentista do Heitor";
   fTit.input.required = true;
   const fData = campo("Data","date", ev ? ev.data : (iso || hojeISO()), {flex:"0 0 150px"});
+  const fFim  = campo("Até (vários dias)","date", ev ? (ev.fim||"") : "", {flex:"0 0 150px"});
+  fFim.input.title = "Deixe em branco para um compromisso de um dia só";
+  fData.input.addEventListener("change", function(){ if(fFim.input.value && fFim.input.value < fData.input.value) fFim.input.value = fData.input.value; });
   const fHora = campo("Hora","time", ev ? (ev.hora||"") : "", {flex:"0 0 110px"});
   const fDur = campoSelect("Duração", [["0","—"],["15","15 min"],["30","30 min"],["45","45 min"],["60","1h"],["90","1h30"],["120","2h"],["180","3h"],["240","4h"],["480","8h"]], ev ? String(ev.duracao||0) : "0", {flex:"0 0 100px"});
-  [fTit,fData,fHora,fDur].forEach(function(f){ r1.appendChild(f.wrap); });
+  [fTit,fData,fFim,fHora,fDur].forEach(function(f){ r1.appendChild(f.wrap); });
   box.appendChild(r1);
 
   const r2 = el("div","row");
@@ -2808,8 +2847,9 @@ function formEvento(ev, iso, aoSalvar, aoCancelar){
     const titulo = fTit.input.value.trim();
     const data = fData.input.value;
     if(!titulo || !data){ fTit.input.focus(); return; }
+    const fimV = fFim.input.value && fFim.input.value > data ? fFim.input.value : "";
     aoSalvar({
-      titulo: titulo, data: data, hora: fHora.input.value || "",
+      titulo: titulo, data: data, fim: fimV, hora: fHora.input.value || "",
       duracao: Number(fDur.input.value) || 0,
       categoria: fCat.input.value, repete: fRep.input.value,
       ate: fRep.input.value === "nao" ? "" : (fAte.input.value || ""),
@@ -2909,8 +2949,12 @@ function renderCalendario(){
   const de = paraISO(ini);
   const ate = paraISO(new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() + 41));
   const ocs = ocorrenciasNoPeriodo(de, ate, true);
-  const porDia = {};
-  ocs.forEach(function(o){ porDia[o.data] = (porDia[o.data] || 0) + 1; });
+  const porDia = {}, pessoasDia = {};
+  ocs.forEach(function(o){
+    porDia[o.data] = (porDia[o.data] || 0) + 1;
+    const ps = pessoasDia[o.data] || (pessoasDia[o.data] = []);
+    (o.ev.quem || []).forEach(function(n){ if(ps.indexOf(n) < 0) ps.push(n); });
+  });
 
   for(let i = 0; i < 42; i++){
     const d = new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() + i);
@@ -2922,9 +2966,19 @@ function renderCalendario(){
     b.setAttribute("aria-pressed", String(S.calDia === iso));
     b.setAttribute("aria-label", dataLonga(iso));
     b.appendChild(el("span", null, String(d.getDate())));
+    const quem = pessoasDia[iso] || [];
+    if(quem.length){
+      /* anel ao redor do dia, uma fatia de cor por pessoa */
+      const anel = el("i","anel");
+      const fatia = 100 / quem.length;
+      anel.style.background = "conic-gradient(" + quem.map(function(n, k){ return corDe(n) + " " + (k*fatia) + "% " + ((k+1)*fatia) + "%"; }).join(",") + ")";
+      anel.title = quem.join(", ");
+      b.appendChild(anel);
+    }
     const pts = el("span","pts");
     const nEv = porDia[iso] || 0;
-    for(let k = 0; k < Math.min(nEv, 3); k++) pts.appendChild(el("i"));
+    const semPessoa = nEv - (quem.length ? ocs.filter(function(o){ return o.data === iso && (o.ev.quem||[]).length; }).length : 0);
+    for(let k = 0; k < Math.min(semPessoa, 3); k++) pts.appendChild(el("i"));
     if(datasNoDia(iso).length) pts.appendChild(el("i","dt"));
     const cs = contasNoDia(iso).filter(function(c){ return c.status !== "Pago"; });
     if(cs.length) pts.appendChild(el("i","ct"));
@@ -2940,7 +2994,11 @@ function renderCalendario(){
   box.appendChild(grid);
 
   const leg = el("div","cal-leg");
-  [["", "compromisso"],["dt","data importante"],["ct","conta a pagar"]].forEach(function(p){
+  todosOsNomes().forEach(function(n){
+    const s = el("span"); const i = el("i","pessoa"); i.style.background = corDe(n);
+    s.appendChild(i); s.appendChild(document.createTextNode(n)); leg.appendChild(s);
+  });
+  [["", "sem pessoa"],["dt","data importante"],["ct","conta a pagar"]].forEach(function(p){
     const s = el("span"); const i = el("i", p[0] || null); s.appendChild(i); s.appendChild(document.createTextNode(p[1])); leg.appendChild(s);
   });
   box.appendChild(leg);
@@ -3024,9 +3082,9 @@ function renderListaEventos(){
     return;
   }
 
-  /* próximos 30 dias */
+  /* próximos 30 dias (um compromisso de vários dias aparece uma vez: no 1º dia, ou hoje se já começou) */
   const ate = addDias(hoje, 30);
-  const ocs = ocorrenciasNoPeriodo(hoje, ate, true);
+  const ocs = ocorrenciasNoPeriodo(hoje, ate, true).filter(function(o){ return o.total === 1 || o.n === 1 || o.data === hoje; });
   if(!ocs.length){
     const v = el("div","mes-vazio");
     v.appendChild(el("b", null, "Nada marcado para os próximos 30 dias"));
