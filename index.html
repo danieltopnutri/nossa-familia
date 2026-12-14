@@ -228,6 +228,7 @@ ul{list-style:none;margin:0;padding:0}
   background:var(--surface-2);color:var(--ink);
   padding:8px 14px;font-weight:600;font-size:14px;
 }
+a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .btn:hover{background:var(--line-soft)}
 .btn-primary{background:var(--accent);color:#fff}
 .btn-primary:hover{filter:brightness(1.07)}
@@ -405,10 +406,20 @@ ul{list-style:none;margin:0;padding:0}
 .missao-t b{font-family:var(--font-display);font-size:19px}
 .missao-d{font-size:14px;color:var(--ink-2);margin:4px 0 10px}
 .rascunho{border:1px dashed var(--line);border-radius:var(--r-sm);padding:10px 12px;margin-top:8px}
-.rtexto{font-weight:500}
+.rtexto{font-weight:500;white-space:pre-line}
+.carta-desejo{margin-top:10px;background:linear-gradient(160deg,var(--accent) 0%,var(--bar-bg) 100%);color:var(--bar-fg);border-radius:14px;padding:18px 16px;box-shadow:var(--shadow);border:1px solid var(--gold)}
+.carta-desejo .cd-n{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--bar-muted);margin-bottom:8px}
+.carta-desejo .cd-t{font-family:var(--font-display);font-size:21px;line-height:1.25;text-wrap:balance;min-height:52px}
+.carta-desejo .cd-acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.carta-desejo .btn{background:rgba(255,255,255,.12);color:var(--bar-fg);border-color:transparent}
+.carta-desejo .btn-ghost{background:transparent;border-color:var(--bar-line)}
+.carta-desejo .btn-primary{background:var(--gold);color:var(--gold-ink)}
+.carta-desejo.roleta{background:linear-gradient(160deg,#7A2E2E 0%,#3A1212 100%);margin-bottom:10px}
+.carta-desejo.roleta .vazio-min{color:var(--bar-muted)}
 .reg{display:grid;grid-template-columns:36px minmax(0,1fr) 28px;align-items:start;gap:10px;padding:9px 0}
 .reg + .reg{border-top:1px solid var(--line-soft)}
 .reg-ic{font-size:20px;line-height:1.2;text-align:center}
+.reg .conta-desc{white-space:pre-line}
 .reg-atencao .conta-desc{color:var(--ink)}
 .reg-intimo .conta-desc{color:var(--danger)}
 
@@ -897,6 +908,7 @@ function aplicar(est){
   S.casal = est.casal || { registros:[], missoes:{} };
   if(!S.casal.registros) S.casal.registros = [];
   if(!S.casal.missoes) S.casal.missoes = {};
+  if(!S.casal.locais) S.casal.locais = {};
   S.casalNomes = est.casalNomes || [];
   if(S.abaPendente === "casal" && souDoCasal()){ S.aba = "casal"; ls("nf.aba", "casal"); }
   S.abaPendente = null;
@@ -1161,6 +1173,20 @@ function campo(label, type, valor, style){
   if(type === "number") input.inputMode = "decimal";
   wrap.appendChild(l); wrap.appendChild(input);
   return {wrap, input};
+}
+function campoArea(label, valor, style, linhas){
+  const wrap = el("div","fld");
+  if(style) Object.assign(wrap.style, style);
+  const id = "e-"+Math.random().toString(36).slice(2,8);
+  const l = el("label",null,label); l.htmlFor = id;
+  const input = el("textarea");
+  input.id = id; input.value = valor == null ? "" : valor; input.rows = linhas || 3;
+  input.style.cssText = "width:100%;border:0;background:transparent;padding:0;font-size:15px;resize:vertical;min-height:64px;line-height:1.4";
+  const cont = el("span","contador"); cont.style.cssText = "display:block;text-align:right;font-size:10.5px;color:var(--ink-3);margin-top:2px";
+  const atualizar = function(){ if(input.maxLength > 0) cont.textContent = input.value.length + " / " + input.maxLength; };
+  input.addEventListener("input", atualizar);
+  wrap.appendChild(l); wrap.appendChild(input); wrap.appendChild(cont);
+  return {wrap, input, atualizar};
 }
 function campoSelect(label, opcoes, valor, style){
   const wrap = el("div","fld");
@@ -3477,7 +3503,7 @@ const CASAL_CATS = [
 const CASAL_CAT = {};
 CASAL_CATS.forEach(function(c){ CASAL_CAT[c.id] = c; });
 
-const PONTOS = { elogio:4, intimo:6, missao:8, entendi:2, conversar:1, naoVi:0 };
+const PONTOS = { elogio:4, intimo:6, missao:8, match:5, entendi:2, conversar:1, naoVi:0 };
 const ESFRIA_POR_DIA = 2;
 const FAIXAS = [
   { ate:20,  nome:"Gelado",       emoji:"❄️", cor:"#5B74D9", dica:"Um elogio hoje já começa a aquecer." },
@@ -3562,6 +3588,7 @@ function eventosPorDia(){
   ((S.casal && S.casal.registros) || []).forEach(function(r){
     if(r.tipo === "elogio") add(dataDoRegistro(r), PONTOS.elogio, true);
     else if(r.tipo === "intimo") add(dataDoRegistro(r), PONTOS.intimo, true);
+    else if(r.tipo === "match") add(dataDoRegistro(r), PONTOS.match, true);
     else if(r.tipo === "atencao" && r.enviadoEm){
       add(String(r.enviadoEm).slice(0,10), 0, false);
       if(r.resposta) add(String(r.respondidoEm || r.enviadoEm).slice(0,10), PONTOS[r.resposta] || 0, r.resposta === "entendi");
@@ -3654,7 +3681,7 @@ function montarShellCasal(){
   const raiz = $("#view-casal");
   if(!raiz || raiz.dataset.pronto) return;
   raiz.dataset.pronto = "1";
-  ["casal-topo","casal-termo","casal-acoes","casal-missao","casal-rascunhos","casal-lista"].forEach(function(id){
+  ["casal-topo","casal-juntos","casal-termo","casal-local","casal-acoes","casal-missao","casal-desejos","casal-rascunhos","casal-lista"].forEach(function(id){
     const s = el("section", id === "casal-topo" ? "saudacao" : "card bloco"); s.id = id; raiz.appendChild(s);
   });
 }
@@ -3665,9 +3692,12 @@ function renderCasal(){
   if(!souDoCasal()){ raiz.innerHTML = ""; raiz.dataset.pronto = ""; return; }
   montarShellCasal();
   renderCasalTopo();
+  renderJuntos();
   renderTermometro();
+  renderLocal();
   renderCasalAcoes();
   renderMissao();
+  renderDesejos();
   renderRascunhos();
   renderCasalLista();
 }
@@ -3728,7 +3758,7 @@ function renderTermometro(){
   if(p.atencoes && p.elogios / p.atencoes < 3){
     box.appendChild(el("div","warnline","A proporção ideal é 5 elogios para cada ponto de atenção. Hora de reparar nos acertos de " + primeiroNome(parceiro()) + "."));
   }
-  const ajuda = el("div","vazio-min","Elogio +4 · momento a dois +6 · missão cumprida +8 · ponto de atenção entendido +2. Sem registros, esfria 2 pontos por dia.");
+  const ajuda = el("div","vazio-min","Elogio +4 · momento a dois +6 · missão cumprida +8 · match +5 · ponto de atenção entendido +2. Sem registros, esfria 2 pontos por dia.");
   ajuda.style.marginTop = "8px";
   box.appendChild(ajuda);
 }
@@ -3790,19 +3820,19 @@ function renderCasalAcoes(){
   let fTexto, fData, cat;
   if(tipo === "elogio"){
     f.appendChild(el("div","vazio-min","O que " + par + " fez que você gostou? Vale o pequeno também."));
-    fTexto = campo("Elogio","text","",{flex:"1 1 100%"}); fTexto.input.placeholder = "ex.: cuidou do jantar sem eu pedir"; fTexto.input.maxLength = 280;
+    fTexto = campoArea("Elogio","",{flex:"1 1 100%"}, 3); fTexto.input.placeholder = "ex.: cuidou do jantar sem eu pedir"; fTexto.input.maxLength = 1000; fTexto.atualizar();
     f.appendChild(fTexto.wrap);
     cat = chipsCategoria(""); f.appendChild(cat.wrap);
   }else if(tipo === "atencao"){
     f.appendChild(el("div","warnline","Fica 24 horas como rascunho só para você. Depois o app pergunta se ainda quer enviar — muita coisa esfria. " + par + " só pode responder “Entendi”, “Vamos conversar” ou “Não vi assim”."));
-    fTexto = campo("O que te incomodou","text","",{flex:"1 1 100%"}); fTexto.input.placeholder = "fale do fato e de como você se sentiu"; fTexto.input.maxLength = 280;
+    fTexto = campoArea("O que te incomodou","",{flex:"1 1 100%"}, 5); fTexto.input.placeholder = "fale do fato e de como você se sentiu"; fTexto.input.maxLength = 1000; fTexto.atualizar();
     f.appendChild(fTexto.wrap);
     cat = chipsCategoria(""); f.appendChild(cat.wrap);
   }else{
     f.appendChild(el("div","vazio-min","Só entre vocês. Conta pontos no termômetro e na sequência."));
     const r = el("div","row");
     fData = campo("Data","date", hojeISO(), {flex:"0 0 150px"});
-    fTexto = campo("Observação (opcional)","text","",{flex:"1 1 200px"}); fTexto.input.maxLength = 120;
+    fTexto = campo("Observação (opcional)","text","",{flex:"1 1 200px"}); fTexto.input.maxLength = 300;
     r.appendChild(fData.wrap); r.appendChild(fTexto.wrap);
     f.appendChild(r);
   }
@@ -3860,6 +3890,367 @@ function renderMissao(){
   box.appendChild(el("div","vazio-min","Uma nova missão toda segunda-feira. Conta quando os dois confirmam."));
 }
 
+/* ============================================================
+   JUNTOS HÁ — contador desde o início do namoro (e do casamento)
+   As datas vêm das "Datas importantes" da Agenda: tipo Casamento, e uma data
+   cujo título contenha "namoro". Se faltar, o cartão pede a data e cria lá.
+   ============================================================ */
+function dataDoNamoro(){ return (S.datas || []).find(function(d){ return /namoro/i.test(d.titulo || ""); }) || null; }
+function dataDoCasamento(){ return (S.datas || []).find(function(d){ return d.tipo === "casamento"; }) || null; }
+function tempoDesde(iso){
+  const de = deISO(iso), hoje = deISO(hojeISO());
+  let anos = hoje.getFullYear() - de.getFullYear(), meses = hoje.getMonth() - de.getMonth(), dias = hoje.getDate() - de.getDate();
+  if(dias < 0){ meses--; dias += ultimoDia(hoje.getFullYear(), hoje.getMonth() === 0 ? 12 : hoje.getMonth()); }
+  if(meses < 0){ anos--; meses += 12; }
+  const total = diasEntre(iso, hojeISO());
+  const partes = [];
+  if(anos) partes.push(anos + (anos === 1 ? " ano" : " anos"));
+  if(meses) partes.push(meses + (meses === 1 ? " mês" : " meses"));
+  partes.push(dias + (dias === 1 ? " dia" : " dias"));
+  return { anos:anos, meses:meses, dias:dias, total:total, texto: partes.length > 1 ? partes.slice(0,-1).join(", ") + " e " + partes[partes.length-1] : partes[0] };
+}
+function renderJuntos(){
+  const box = $("#casal-juntos");
+  if(!box) return;
+  box.innerHTML = "";
+  const nam = dataDoNamoro(), cas = dataDoCasamento();
+  box.appendChild(el("h2", null, "Juntos há"));
+  if(nam){
+    const t = tempoDesde(nam.data);
+    const g = el("div","hero"); g.style.padding = "0";
+    const big = el("div","grande");
+    big.appendChild(el("span","n", t.total.toLocaleString("pt-BR")));
+    big.appendChild(el("span","t","dias desde " + dataLonga(nam.data).split(", ").slice(1).join(", ") + " de " + deISO(nam.data).getFullYear()));
+    g.appendChild(big);
+    g.appendChild(el("div","sub", t.texto + " de namoro" + (cas ? " · casados há " + tempoDesde(cas.data).texto : "")));
+    box.appendChild(g);
+    const chips = el("div","termo-chips");
+    const prox = function(d, rot){
+      const o = proximaData(d, hojeISO());
+      const c = el("div","tchip");
+      c.appendChild(el("b", null, o.faltam === 0 ? "hoje! 🎉" : (o.faltam === 1 ? "amanhã" : o.faltam + " dias")));
+      c.appendChild(el("span", null, rot + (o.anos ? " · " + o.anos + " anos" : "") + " · " + dataCurta(o.iso)));
+      return c;
+    };
+    chips.appendChild(prox(nam, "aniversário de namoro"));
+    if(cas) chips.appendChild(prox(cas, "aniversário de casamento"));
+    box.appendChild(chips);
+  }else{
+    box.appendChild(el("div","vazio-min","Diga quando começou o namoro e o contador aparece aqui para os dois (a data também entra nas Datas importantes da Agenda)."));
+    const f = el("form","confirm"); f.style.marginTop = "8px";
+    const c1 = campo("Início do namoro","date","",{flex:"0 0 160px"}); c1.input.required = true;
+    const c2 = campo("Casamento (opcional)","date", cas ? cas.data : "",{flex:"0 0 160px"});
+    f.appendChild(c1.wrap); if(!cas) f.appendChild(c2.wrap);
+    const ok = el("button","btn btn-primary btn-sm","Salvar"); ok.type = "submit"; f.appendChild(ok);
+    f.addEventListener("submit", function(ev){
+      ev.preventDefault();
+      if(!c1.input.value) return;
+      const quem = (S.casalNomes || []).slice();
+      addData({ titulo:"Início do namoro", data:c1.input.value, tipo:"outro", anoConhecido:true, quem:quem });
+      if(!cas && c2.input.value) addData({ titulo:"Casamento", data:c2.input.value, tipo:"casamento", anoConhecido:true, quem:quem });
+      renderCasal();
+    });
+    box.appendChild(f);
+  }
+}
+
+/* ============================================================
+   ONDE ESTÁ — atalho para a localização em tempo real do Google Maps
+   O Maps faz o compartilhamento (funciona em segundo plano, no Android e no iPhone).
+   Aqui cada um cola o próprio link uma vez; o outro ganha o botão "Ver onde está".
+   ============================================================ */
+const MAPS_COMPARTILHAR = "https://www.google.com/maps/locationsharing";
+function renderLocal(){
+  const box = $("#casal-local");
+  if(!box) return;
+  box.innerHTML = "";
+  const locais = (S.casal && S.casal.locais) || {};
+  const par = parceiro(), parN = primeiroNome(par);
+  const meu = locais[S.eu] || "", dele = locais[par] || "";
+  box.appendChild(el("h2", null, "📍 Onde está"));
+
+  /* o outro */
+  if(dele){
+    const a = el("a","btn btn-primary","Ver onde está " + parN + " agora ↗");
+    a.href = dele; a.target = "_blank"; a.rel = "noopener"; a.style.display = "inline-block";
+    box.appendChild(a);
+    box.appendChild(el("div","vazio-min","Abre a localização ao vivo no Google Maps (o rastreio é do Maps, em segundo plano, mesmo com o app fechado)."));
+  }else{
+    box.appendChild(el("div","vazio-min", parN + " ainda não colou o link de localização aqui."));
+  }
+
+  /* o meu */
+  const minha = el("div","rascunho"); minha.style.marginTop = "10px";
+  if(meu){
+    minha.appendChild(el("div","rtexto","✔ Sua localização está compartilhada com " + parN));
+    const acts = el("div","acts");
+    const ver = el("a","btn btn-ghost btn-sm","Abrir meu link"); ver.href = meu; ver.target = "_blank"; ver.rel = "noopener";
+    const tro = el("button","btn btn-ghost btn-sm","Trocar link"); tro.type = "button";
+    tro.addEventListener("click", function(){ S.localForm = true; renderLocal(); });
+    const rem = el("button","btn btn-danger btn-sm","Parar de compartilhar aqui"); rem.type = "button";
+    rem.addEventListener("click", function(){ mut("apiCasalLocal", S.eu, "", S.ativa); avisar("Atalho removido. Para parar o rastreio mesmo, desative também no Google Maps."); });
+    acts.appendChild(ver); acts.appendChild(tro); acts.appendChild(rem);
+    minha.appendChild(acts);
+  }
+  if(!meu || S.localForm){
+    minha.appendChild(el("div","rtexto", meu ? "Trocar o meu link" : "Compartilhe a sua com " + parN + " (uma vez só)"));
+    const passos = el("ol"); passos.style.cssText = "margin:6px 0 8px 18px;padding:0;font-size:13px;color:var(--ink-2);display:grid;gap:3px;list-style:decimal";
+    [
+      "Abra o Google Maps → toque na sua foto (canto superior) → Compartilhamento de localização.",
+      "Novo compartilhamento → escolha “Até você desativar” → “Copiar link” (ou Mais → Copiar).",
+      "Cole o link abaixo e salve. Pronto: " + parN + " ganha o botão “Ver onde está” aqui."
+    ].forEach(function(t){ passos.appendChild(el("li", null, t)); });
+    minha.appendChild(passos);
+    const abrir = el("a","btn btn-ghost btn-sm","Abrir o Compartilhamento no Maps ↗"); abrir.href = MAPS_COMPARTILHAR; abrir.target = "_blank"; abrir.rel = "noopener";
+    minha.appendChild(abrir);
+    const f = el("form","confirm"); f.style.marginTop = "8px";
+    const c = campo("Link do Maps","url","",{flex:"1 1 220px"}); c.input.placeholder = "https://maps.app.goo.gl/…"; c.input.required = true;
+    f.appendChild(c.wrap);
+    const ok = el("button","btn btn-primary btn-sm","Salvar"); ok.type = "submit"; f.appendChild(ok);
+    if(meu){ const no = el("button","btn btn-ghost btn-sm","Cancelar"); no.type = "button"; no.addEventListener("click", function(){ S.localForm = false; renderLocal(); }); f.appendChild(no); }
+    f.addEventListener("submit", function(ev){
+      ev.preventDefault();
+      const u = c.input.value.trim();
+      if(!/^https:\/\//i.test(u)){ c.input.focus(); return; }
+      S.localForm = false;
+      mut("apiCasalLocal", S.eu, u, S.ativa).then(function(){ avisar("Link salvo. " + parN + " já pode ver onde você está."); });
+    });
+    minha.appendChild(f);
+    minha.appendChild(el("div","vazio-min","Dica: no iPhone sem o app do Maps instalado, instale o Google Maps primeiro — é ele que mantém a localização atualizada."));
+  }
+  box.appendChild(minha);
+}
+
+/* ============================================================
+   SÓ SE OS DOIS QUISEREM — baralho com match secreto
+   Cada um marca no próprio celular. O servidor só devolve as marcações de quem
+   pediu e os matches; o que só um marcou nunca aparece para o outro.
+   ============================================================ */
+const NIVEL_DESEJO = {
+  leve:   { rot:"Leve",   emoji:"🌙", desc:"programas a dois, carinho e romance", passo:"Marque uma data na Agenda ainda esta semana." },
+  medio:  { rot:"Médio",  emoji:"🔥", desc:"intimidade, sedução e pele", passo:"Combinem uma noite desta semana, com as crianças dormindo." },
+  quente: { rot:"Quente", emoji:"❤️‍🔥", desc:"só para os dois, sem pudor", passo:"Combinem um sinal para dizer “hoje” — sem precisar explicar nada." }
+};
+const DESEJOS = [
+  /* leve */
+  { id:"l01", nivel:"leve", texto:"Um jantar só nós dois, sem celular na mesa" },
+  { id:"l02", nivel:"leve", texto:"Café da manhã na cama num fim de semana" },
+  { id:"l03", nivel:"leve", texto:"Caminhada de mãos dadas no fim da tarde" },
+  { id:"l04", nivel:"leve", texto:"Noite de filme com cobertor, pipoca e nada de interrupção" },
+  { id:"l05", nivel:"leve", texto:"Dançar uma música na sala, só nós dois" },
+  { id:"l06", nivel:"leve", texto:"Um bilhete escondido na bolsa ou na carteira do outro" },
+  { id:"l07", nivel:"leve", texto:"Piscina ou praia a dois, sem as crianças" },
+  { id:"l08", nivel:"leve", texto:"Massagem nos pés depois de um dia cansativo" },
+  { id:"l09", nivel:"leve", texto:"Reviver o nosso primeiro encontro" },
+  { id:"l10", nivel:"leve", texto:"Uma noite de hotel na própria cidade" },
+  { id:"l11", nivel:"leve", texto:"Cozinhar juntos uma receita nova" },
+  { id:"l12", nivel:"leve", texto:"Pedir de surpresa o prato preferido do outro" },
+  { id:"l13", nivel:"leve", texto:"Dormir abraçados e acordar sem pressa" },
+  { id:"l14", nivel:"leve", texto:"Uma carta à mão sobre o que mais amo em você" },
+  /* médio */
+  { id:"m01", nivel:"medio", texto:"Banho a dois, de banheira ou chuveiro" },
+  { id:"m02", nivel:"medio", texto:"Massagem com óleo, luz baixa e sem pressa" },
+  { id:"m03", nivel:"medio", texto:"Uma noite inteira sem roupa em casa, só nós dois" },
+  { id:"m04", nivel:"medio", texto:"Beijar como no começo do namoro, dez minutos, sem avançar" },
+  { id:"m05", nivel:"medio", texto:"Dormir de conchinha, pele com pele" },
+  { id:"m06", nivel:"medio", texto:"Acordar o outro com carinho de manhã" },
+  { id:"m07", nivel:"medio", texto:"Uma sessão de fotos só nossa, só para nós" },
+  { id:"m08", nivel:"medio", texto:"Mandar uma mensagem provocante no meio do dia" },
+  { id:"m09", nivel:"medio", texto:"Escolher juntos uma roupa de dormir especial" },
+  { id:"m10", nivel:"medio", texto:"Trocar elogios sobre o corpo um do outro, olho no olho" },
+  { id:"m11", nivel:"medio", texto:"Uma noite do “sim” para pedidos carinhosos" },
+  { id:"m12", nivel:"medio", texto:"Música, vinho e luz de velas antes de dormir" },
+  /* quente */
+  { id:"q01", nivel:"quente", texto:"Uma noite com venda nos olhos" },
+  { id:"q02", nivel:"quente", texto:"Jogo de sedução: um dá as ordens, o outro obedece, dentro do combinado" },
+  { id:"q03", nivel:"quente", texto:"Fazer amor em outro cômodo da casa" },
+  { id:"q04", nivel:"quente", texto:"Uma noite em motel" },
+  { id:"q05", nivel:"quente", texto:"Contar uma fantasia em voz alta, sem julgamento" },
+  { id:"q06", nivel:"quente", texto:"Um strip-tease lento, com música" },
+  { id:"q07", nivel:"quente", texto:"Brincar com gelo e chocolate" },
+  { id:"q08", nivel:"quente", texto:"Explorar só com as mãos, sem pressa nenhuma" },
+  { id:"q09", nivel:"quente", texto:"Uma noite em que um só recebe e o outro só dá" },
+  { id:"q10", nivel:"quente", texto:"Começar o dia fazendo amor, antes de tudo" },
+  { id:"q11", nivel:"quente", texto:"Escolher juntos um brinquedo novo" },
+  { id:"q12", nivel:"quente", texto:"Fazer amor com a luz acesa, olho no olho" },
+  { id:"q13", nivel:"quente", texto:"Encontro de estranhos: fingir que acabamos de nos conhecer" },
+  { id:"q14", nivel:"quente", texto:"Uma massagem erótica completa" }
+];
+
+function cartasDesejo(){
+  const proprias = ((S.desejos && S.desejos.cartas) || []).map(function(c){ return { id:c.id, nivel:c.nivel, texto:c.texto, propria:true, minha:c.minha }; });
+  return DESEJOS.concat(proprias);
+}
+function cartaPorId(id){ return cartasDesejo().find(function(c){ return c.id === id; }) || null; }
+function nivelAberto(n){
+  if(n === "leve") return true;
+  const l = (S.desejos && S.desejos.niveis && S.desejos.niveis[n]) || [];
+  return (S.casalNomes || []).every(function(x){ return l.indexOf(x) >= 0; });
+}
+function desejosCarregar(forcar){
+  if(!souDoCasal()) return;
+  if(S.desejosCarregando) return;
+  if(!forcar && S.desejos && S.desejosRev === S.rev) return;
+  S.desejosCarregando = true;
+  chamar("apiDesejos", S.eu).then(function(v){ S.desejos = v; S.desejosRev = S.rev; })
+    .catch(function(e){ S.desejosErro = (e && e.message) || String(e); })
+    .then(function(){ S.desejosCarregando = false; renderDesejos(); });
+}
+function desejosChamar(fn){
+  const args = Array.prototype.slice.call(arguments, 1);
+  S.desejosOcupado = true; renderDesejos();
+  return chamar.apply(null, [fn].concat(args)).then(function(v){
+    S.desejos = v; S.desejosRev = S.rev;
+    if(v && v.matchNovo){ avisar("💞 Deu match! Os dois quiseram a mesma coisa."); atualizarAgora(); }
+  }).catch(function(e){ avisar("Não deu: " + ((e && e.message) || e)); })
+    .then(function(){ S.desejosOcupado = false; renderDesejos(); });
+}
+
+function renderDesejos(){
+  const box = $("#casal-desejos");
+  if(!box) return;
+  box.innerHTML = "";
+  const h = el("div","cart-h");
+  h.appendChild(el("h2", null, "Só se os dois quiserem"));
+  box.appendChild(h);
+  const intro = el("div","vazio-min","Cada um marca no próprio celular o que toparia. O outro nunca vê o que você marcou: só aparece o que os dois quiseram — o match. O que só um marcou fica em silêncio, e silêncio não é “não”.");
+  intro.style.marginBottom = "10px";
+  box.appendChild(intro);
+
+  if(!S.desejos){
+    desejosCarregar();
+    box.appendChild(el("div","vazio-min", S.desejosErro ? "Não deu para carregar: " + S.desejosErro : "Carregando o baralho…"));
+    return;
+  }
+  if(S.desejosRev !== S.rev) desejosCarregar();   // outra pessoa mexeu: atualiza em segundo plano
+  const v = S.desejos;
+  const par = primeiroNome(parceiro());
+
+  /* níveis */
+  const chips = el("div","chips"); chips.style.marginBottom = "10px";
+  if(!S.desejoNivel) S.desejoNivel = "leve";
+  Object.keys(NIVEL_DESEJO).forEach(function(n){
+    const aberto = nivelAberto(n);
+    const b = el("button","chip", NIVEL_DESEJO[n].emoji + " " + NIVEL_DESEJO[n].rot + (aberto ? "" : " 🔒")); b.type = "button";
+    b.setAttribute("aria-pressed", String(S.desejoNivel === n));
+    b.addEventListener("click", function(){ S.desejoNivel = n; S.desejoVendo = false; renderDesejos(); });
+    chips.appendChild(b);
+  });
+  box.appendChild(chips);
+
+  const n = S.desejoNivel;
+  const info = NIVEL_DESEJO[n];
+  if(!nivelAberto(n)){
+    const l = (v.niveis && v.niveis[n]) || [];
+    const euPedi = l.indexOf(S.eu) >= 0;
+    const d = el("div","rascunho");
+    d.appendChild(el("div","rtexto", info.emoji + " Nível " + info.rot + " — " + info.desc));
+    d.appendChild(el("div","vazio-min", euPedi ? "Você já topou abrir. Abre quando " + par + " também topar." : (l.length ? par + " quer abrir este nível. Abre quando você topar também." : "Abre só quando os dois toparem — ninguém precisa pedir primeiro.")));
+    if(!euPedi){
+      const b = el("button","btn btn-primary btn-sm","Topo abrir o nível " + info.rot); b.type = "button"; b.disabled = !!S.desejosOcupado;
+      b.addEventListener("click", function(){ desejosChamar("apiDesejoNivel", S.eu, n); });
+      d.appendChild(b);
+    }
+    box.appendChild(d);
+  }else{
+    const cartas = cartasDesejo().filter(function(c){ return c.nivel === n; });
+    const pendentes = cartas.filter(function(c){ return !v.minhas[c.id]; });
+    const feitas = cartas.length - pendentes.length;
+    box.appendChild(el("div","vazio-min", info.emoji + " " + info.desc + " · " + feitas + " de " + cartas.length + " respondidas"));
+
+    if(S.desejoVendo){
+      /* rever minhas respostas */
+      const ul = el("ul"); ul.style.marginTop = "8px";
+      cartas.forEach(function(c){
+        const li = el("li","kv");
+        li.appendChild(el("span", null, c.texto + (c.propria ? " ✍️" : "")));
+        const sel = el("select"); sel.style.cssText = "font-size:12.5px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);padding:2px 6px";
+        [["", "—"],["passo","Passo"],["topo","Topo"],["muito","Quero muito"]].forEach(function(p){ const o = el("option", null, p[1]); o.value = p[0]; sel.appendChild(o); });
+        sel.value = v.minhas[c.id] || "";
+        sel.addEventListener("change", function(){ if(sel.value) desejosChamar("apiDesejoMarcar", S.eu, c.id, sel.value, c.texto, c.nivel, S.ativa); });
+        li.appendChild(sel);
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+      const volta = el("button","btn btn-ghost btn-sm","Voltar ao baralho"); volta.type = "button"; volta.style.marginTop = "8px";
+      volta.addEventListener("click", function(){ S.desejoVendo = false; renderDesejos(); });
+      box.appendChild(volta);
+    }else if(pendentes.length){
+      const c = pendentes[0];
+      const card = el("div","carta-desejo");
+      card.appendChild(el("div","cd-n", info.emoji + " carta " + (feitas + 1) + " de " + cartas.length + (c.propria ? " · escrita por um de vocês" : "")));
+      card.appendChild(el("div","cd-t", c.texto));
+      const acts = el("div","cd-acoes");
+      [["passo","Passo","btn btn-ghost"],["topo","Topo","btn"],["muito","Quero muito 💗","btn btn-primary"]].forEach(function(p){
+        const b = el("button", p[2], p[1]); b.type = "button"; b.disabled = !!S.desejosOcupado;
+        b.addEventListener("click", function(){ desejosChamar("apiDesejoMarcar", S.eu, c.id, p[0], c.texto, c.nivel, S.ativa); });
+        acts.appendChild(b);
+      });
+      card.appendChild(acts);
+      box.appendChild(card);
+    }else{
+      box.appendChild(el("div","alerta ok","✔ Você respondeu todas as cartas deste nível. Os matches aparecem abaixo conforme " + par + " também responde."));
+    }
+    const acts2 = el("div","acts"); acts2.style.marginTop = "8px";
+    if(!S.desejoVendo && feitas){
+      const rev = el("button","btn btn-ghost btn-sm","Rever minhas respostas"); rev.type = "button";
+      rev.addEventListener("click", function(){ S.desejoVendo = true; renderDesejos(); });
+      acts2.appendChild(rev);
+    }
+    const nova = el("button","btn btn-ghost btn-sm", S.desejoCartaForm ? "Fechar" : "✍️ Escrever uma carta minha"); nova.type = "button";
+    nova.addEventListener("click", function(){ S.desejoCartaForm = !S.desejoCartaForm; renderDesejos(); });
+    acts2.appendChild(nova);
+    box.appendChild(acts2);
+
+    if(S.desejoCartaForm){
+      const f = el("div","edit");
+      f.appendChild(el("div","vazio-min","A carta entra no baralho dos dois sem dizer quem escreveu. Só vira match se " + par + " também marcar “topo” ou “quero muito”."));
+      const r = el("div","row");
+      const fT = campo("Minha carta","text","",{flex:"1 1 220px"}); fT.input.maxLength = 140; fT.input.placeholder = "ex.: um fim de semana só nós dois";
+      const fN = campoSelect("Nível", Object.keys(NIVEL_DESEJO).filter(nivelAberto).map(function(k){ return [k, NIVEL_DESEJO[k].emoji + " " + NIVEL_DESEJO[k].rot]; }), n, {flex:"0 0 130px"});
+      r.appendChild(fT.wrap); r.appendChild(fN.wrap); f.appendChild(r);
+      const a = el("div","acts");
+      const ok = el("button","btn btn-primary btn-sm","Colocar no baralho"); ok.type = "button";
+      ok.addEventListener("click", function(){ const t = fT.input.value.trim(); if(!t){ fT.input.focus(); return; } S.desejoCartaForm = false; desejosChamar("apiDesejoCarta", S.eu, t, fN.input.value); });
+      a.appendChild(ok); f.appendChild(a);
+      box.appendChild(f);
+      setTimeout(function(){ fT.input.focus(); }, 30);
+    }
+  }
+
+  /* matches */
+  const ms = (v.matches || []).map(function(m){ const c = cartaPorId(m.id); return c ? { id:m.id, em:m.em, carta:c } : null; }).filter(Boolean);
+  const hm = el("h2", null, "💞 Matches"); hm.style.marginTop = "16px";
+  box.appendChild(hm);
+  if(!ms.length){
+    box.appendChild(el("div","vazio-min","Nenhum match ainda. Continuem respondendo — ele aparece aqui para os dois no mesmo instante."));
+  }else{
+    if(S.roleta){
+      const rc = el("div","carta-desejo roleta");
+      rc.appendChild(el("div","cd-n","🎯 a roleta escolheu"));
+      rc.appendChild(el("div","cd-t", S.roleta.carta.texto));
+      rc.appendChild(el("div","vazio-min","Primeiro passo: " + NIVEL_DESEJO[S.roleta.carta.nivel].passo));
+      box.appendChild(rc);
+    }
+    const ul = el("ul");
+    ms.forEach(function(m){
+      const li = el("li","kv");
+      const sp = el("span", null, NIVEL_DESEJO[m.carta.nivel].emoji + " " + m.carta.texto);
+      li.appendChild(sp);
+      li.appendChild(el("span","num", rotuloRelativo(String(m.em).slice(0,10))));
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    const rol = el("button","btn btn-primary btn-sm","🎯 Girar a roleta"); rol.type = "button"; rol.style.marginTop = "8px";
+    rol.addEventListener("click", function(){
+      let i = 0; const total = 10 + Math.floor(Math.random()*6);
+      const tick = function(){ S.roleta = { carta: ms[Math.floor(Math.random()*ms.length)].carta }; renderDesejos(); if(++i < total) setTimeout(tick, 70 + i*25); };
+      tick();
+    });
+    box.appendChild(rol);
+  }
+}
+
 function idadeHoras(iso){ return (Date.now() - new Date(iso).getTime()) / 3600000; }
 
 function renderRascunhos(){
@@ -3914,15 +4305,17 @@ function renderCasalLista(){
 
 function linhaCasal(r){
   const li = el("li","reg reg-" + r.tipo);
-  const ic = el("div","reg-ic", r.tipo === "elogio" ? "💛" : (r.tipo === "atencao" ? "⚠️" : "❤️"));
+  const ic = el("div","reg-ic", r.tipo === "elogio" ? "💛" : (r.tipo === "atencao" ? "⚠️" : (r.tipo === "match" ? "💞" : "❤️")));
   li.appendChild(ic);
   const main = el("div","conta-main");
   const tit = el("span","conta-desc");
   if(r.tipo === "intimo") tit.textContent = "Momento a dois" + (r.texto ? " · " + r.texto : "");
+  else if(r.tipo === "match") tit.textContent = "Match: " + r.texto;
   else tit.textContent = r.texto;
   main.appendChild(tit);
   const partes = [];
-  partes.push(r.de === S.eu ? "você → " + primeiroNome(r.para) : primeiroNome(r.de) + " → você");
+  if(r.tipo === "match") partes.push("os dois quiseram" + (r.nivel ? " · " + NIVEL_DESEJO[r.nivel].rot : ""));
+  else partes.push(r.de === S.eu ? "você → " + primeiroNome(r.para) : primeiroNome(r.de) + " → você");
   partes.push(rotuloRelativo(dataDoRegistro(r)));
   const c = CASAL_CAT[r.categoria];
   if(c) partes.push(c.emoji + " " + c.rot);
@@ -3958,6 +4351,11 @@ function cartaoCasalInicio(bloco, fechar){
   const barra = el("div","termo-barra"); const marca = el("i"); marca.style.left = t.valor + "%"; barra.appendChild(marca); c.appendChild(barra);
   const pend = registrosCasal().filter(function(r){ return r.tipo === "atencao" && r.enviadoEm && !r.resposta && r.para === S.eu; }).length;
   if(pend) c.appendChild(el("div","warnline", pend + (pend > 1 ? " pontos de atenção esperam" : " ponto de atenção espera") + " sua resposta."));
+  const linkPar = (S.casal && S.casal.locais && S.casal.locais[parceiro()]) || "";
+  if(linkPar){
+    const a = el("a","btn btn-ghost btn-sm","📍 Onde está " + primeiroNome(parceiro()) + " ↗"); a.href = linkPar; a.target = "_blank"; a.rel = "noopener"; a.style.cssText = "display:inline-block;margin-top:8px";
+    c.appendChild(a);
+  }
   fechar(c);
 }
 
