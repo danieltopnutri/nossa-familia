@@ -382,6 +382,9 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .ano,.ano > *{min-width:0}
 
 /* ---------- nós dois ---------- */
+.casal-duo{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:560px){.casal-duo{grid-template-columns:1fr 1fr}}
+.casal-duo>.card{margin:0}
 .casal-hero{display:flex;align-items:center;gap:8px}
 .casal-hero .ch-c{font-size:20px}
 .casal-hero .ch-t{margin-left:6px;min-width:0}
@@ -695,9 +698,87 @@ img{max-width:100%}
   box-shadow:0 8px 30px -10px rgba(0,0,0,.5);
 }
 
+
+/* ===== v10: aviso de versão, foto, jogo, foto única, bloqueio ===== */
+.topo-aviso{display:grid;gap:0}
+.topo-aviso .ta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 16px;font-size:13.5px;font-weight:600;background:#1B2A6B;color:#fff;justify-content:center;text-align:center}
+.topo-aviso .ta.foto{background:#B5542B}
+.topo-aviso .ta .btn{background:#fff;color:#1B2A6B;border-color:#fff;padding:4px 12px;min-height:0;font-size:13px}
+.avatar.foto{background-size:cover!important;background-position:center;color:transparent!important;font-size:0}
+.avatar.grande{width:84px;height:84px;font-size:28px;margin:0 auto 8px}
+.perfil-box{max-height:92vh;overflow:auto}
+.perfil-box h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin:16px 0 6px}
+.perfil-box .acts{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.perfil-box .btn{width:auto}
+.perfil-box input[type=password],.perfil-box input[type=text]{width:100%;font-size:18px;letter-spacing:.3em;text-align:center;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);margin-bottom:8px}
+.perfil-box select{padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+.perfil-box .nota{font-size:12px;color:var(--ink-3);margin-top:6px}
+/* jogo */
+@keyframes brilho{0%,100%{box-shadow:0 0 0 0 rgba(255,214,102,.0),0 8px 30px rgba(120,40,160,.35)}50%{box-shadow:0 0 0 4px rgba(255,214,102,.55),0 8px 36px rgba(220,60,150,.55)}}
+@keyframes entra{from{transform:translateY(14px) rotate(-2deg) scale(.96);opacity:0}to{transform:none;opacity:1}}
+@keyframes flutua{0%,100%{transform:translateY(0) rotate(var(--r))}50%{transform:translateY(-4px) rotate(var(--r))}}
+.jogo-card{background:linear-gradient(135deg,#1B1F6B 0%,#6A2C9E 55%,#D6366F 100%)!important;color:#fff;border:0!important;position:relative;overflow:hidden;box-shadow:0 8px 30px rgba(120,40,160,.35)}
+.jogo-card.tem-novo{animation:brilho 1.8s ease-in-out infinite}
+.jogo-card .hist-cab{color:#fff}
+.jogo-card .hc-i{font-size:30px}
+.jogo-card .hc-t b{font-size:17px;letter-spacing:.02em}
+.jogo-card .hc-t span,.jogo-card .hc-s{color:rgba(255,255,255,.8)}
+.jogo-card .vazio-min,.jogo-card .kv,.jogo-card .kv span{color:rgba(255,255,255,.88)}
+.jogo-card h2{color:#FFD666}
+.jogo-card .chip{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.28)}
+.jogo-card .chip[aria-pressed=true]{background:#FFD666;color:#3a1250;border-color:#FFD666;font-weight:700}
+.jogo-card .btn-ghost{color:#fff;border-color:rgba(255,255,255,.4);background:transparent}
+.jogo-card .btn-primary{background:#FFD666;color:#3a1250;border-color:#FFD666;font-weight:700}
+.jogo-card .alerta.ok{background:rgba(255,255,255,.16);color:#fff}
+.jogo-card .jogo-aviso{background:#FFD666;color:#3a1250;font-weight:700;animation:brilho 1.8s ease-in-out infinite}
+.jogo-card .badge-novo{background:#FFD666;color:#3a1250}
+.jogo-card .carta-desejo{animation:entra .35s ease-out;background:linear-gradient(160deg,#FFFFFF 0%,#FFF1F6 100%);color:#3a1250;border:2px solid #FFD666}
+.jogo-card .carta-desejo .cd-n{color:#B0306A}
+.jogo-card .carta-desejo .cd-t{color:#2a0f3a;font-size:23px}
+.jogo-card .carta-desejo .btn{background:#F1E6F7;color:#3a1250}
+.jogo-card .carta-desejo .btn-ghost{background:transparent;color:#6a2c9e;border-color:#c9a8dc}
+.jogo-card .carta-desejo .btn-primary{background:linear-gradient(135deg,#D6366F,#FF7A59);color:#fff;border:0}
+.jogo-card .carta-desejo.roleta{background:linear-gradient(160deg,#FFD666,#FF9F43);color:#3a1250}
+.jogo-card .carta-desejo.roleta .vazio-min{color:#5a2a10}
+.jogo-card .rascunho{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.3)}
+.jogo-card .rascunho .rtexto{color:#fff}
+.jogo-card .edit{background:#fff;color:var(--ink);border-radius:12px;padding:10px}
+.jogo-card .edit .vazio-min{color:var(--ink-3)}
+.jogo-leque{position:absolute;right:46px;top:8px;display:flex;pointer-events:none}
+.jogo-leque span{display:grid;place-items:center;width:30px;height:42px;border-radius:6px;background:#fff;font-size:16px;margin-left:-10px;box-shadow:0 2px 6px rgba(0,0,0,.35);--r:-12deg;animation:flutua 3s ease-in-out infinite}
+.jogo-leque span:nth-child(2){--r:0deg;animation-delay:.4s}
+.jogo-leque span:nth-child(3){--r:12deg;animation-delay:.8s}
+.jogo-prog{height:6px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden;margin:8px 0 6px}
+.jogo-prog i{display:block;height:100%;background:linear-gradient(90deg,#FFD666,#FF7A59);border-radius:99px}
+/* foto única */
+.foto-cab{display:flex;align-items:center;gap:10px}
+.foto-cab .hc-i{font-size:24px}
+.foto-cab b{display:block}
+.foto-cab span.s{font-size:12.5px;color:var(--ink-3)}
+.foto-prev{max-width:100%;max-height:260px;border-radius:12px;display:block;margin:10px 0}
+.foto-st{font-size:12.5px;font-weight:600;margin-top:8px}
+.foto-st.ok{color:#2F6B3F}.foto-st.nao{color:#B5542B}
+.foto-visor{position:fixed;inset:0;z-index:900;background:#000;display:grid;grid-template-rows:1fr auto;place-items:center;padding:10px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.foto-visor img{max-width:100%;max-height:78vh;object-fit:contain;pointer-events:none}
+.foto-visor .fv-info{color:#fff;font-size:13px;text-align:center;width:min(420px,100%)}
+.foto-visor .fv-barra{height:5px;background:rgba(255,255,255,.25);border-radius:9px;overflow:hidden;margin:8px 0}
+.foto-visor .fv-barra i{display:block;height:100%;width:100%;background:#FFD666;transition:width 15s linear}
+/* bloqueio */
+.bloq{position:fixed;inset:0;z-index:1000;background:#10193F;color:#fff;display:grid;place-items:center;padding:20px}
+.bloq-box{width:min(340px,100%);text-align:center}
+.bloq-box h2{font-size:22px;margin:10px 0 4px}
+.bloq-box p{color:rgba(255,255,255,.75);font-size:14px;margin:0 0 14px}
+.bloq-box input{width:100%;font-size:26px;letter-spacing:.5em;text-align:center;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;margin-bottom:10px}
+.bloq-box .btn{width:100%;margin-bottom:8px}
+.bloq-box .btn-primary{background:#FFD666;color:#10193F;border-color:#FFD666}
+.bloq-box .btn-ghost{color:#fff;border-color:rgba(255,255,255,.4)}
+.bloq-erro{color:#FFB4A8;font-size:13px;min-height:18px;margin-bottom:6px}
+.bloq-icone{font-size:44px}
 </style>
 </head>
 <body>
+<div class="bloq" id="bloqueio" hidden></div>
+<script>try{ if(localStorage.getItem("nf.lock")) document.getElementById("bloqueio").hidden = false; }catch(e){}</script>
 
 <header class="topbar">
   <div class="topbar-in">
@@ -710,6 +791,7 @@ img{max-width:100%}
   <nav class="tabs" id="tabs" aria-label="Listas"></nav>
   <nav class="tabs" id="meses" aria-label="Meses" hidden></nav>
 </header>
+<div class="topo-aviso" id="topo-aviso" hidden></div>
 
 <section class="inicio" id="view-inicio" hidden></section>
 
@@ -809,6 +891,7 @@ img{max-width:100%}
 const USUARIO_URL = (new URLSearchParams(location.search).get("u") || "").replace(/[^\p{L}\p{N} .'\-]/gu, "").trim().slice(0, 40);
 const URL_BASE    = location.origin + location.pathname;
 const API_URL     = "https://script.google.com/macros/s/AKfycbx4Lmp8x7O6ArlO2M5btxe01IOan9F5UJrsmGzMBXm8_RV7eeOpjKJJB261_9kr8TBH/exec";
+const APP_BUILD = "1797360857361";   // preenchido pelo build do app instalável; vazio = sem aviso de versão
 const ONESIGNAL_APP_ID = "037c0b6b-787c-47f6-bf94-c162bce558ec";   // preenchido pelo build do app instalável (pwa/build.js); vazio = sem push
 const ONESIGNAL_SAFARI_ID = "web.onesignal.auto.4058b815-86ea-44b3-9131-733c406f5a63";
 
@@ -937,6 +1020,9 @@ function aplicar(est){
   if(!S.casal.missoes) S.casal.missoes = {};
   if(!S.casal.locais) S.casal.locais = {};
   S.casalNomes = est.casalNomes || [];
+  S.fotos = est.fotos || {};
+  if(!S.casal.fotoMeta) S.casal.fotoMeta = {};
+  if(!S.casal.fotoStatus) S.casal.fotoStatus = {};
   if(S.abaPendente === "casal" && souDoCasal()){ S.aba = "casal"; ls("nf.aba", "casal"); }
   S.abaPendente = null;
   if(!S.mesAtivo || !S.meses.some(function(m){ return m.id === S.mesAtivo; })) S.mesAtivo = escolherMesInicial();
@@ -1427,13 +1513,13 @@ function renderMeta(){
 function renderEu(){
   $("#eu-nome").textContent = S.eu || "definir nome";
   const av = $("#eu-av");
-  av.textContent = iniciais(S.eu);
-  av.style.background = corDe(S.eu || "?");
+  pintarAvatar(av, S.eu);
 }
 
 function renderTudo(){
   renderEu();
   renderModos();
+  renderAvisosTopo();
   renderBanner();
   renderTabs();
   renderLista();
@@ -1495,7 +1581,7 @@ $("#gate-form").addEventListener("submit", ev=>{
   renderInicio(); renderCasal();
   pushVincularNome();
 });
-$("#b-eu").addEventListener("click", abrirPorta);
+$("#b-eu").addEventListener("click", function(){ abrirPerfil(); });
 
 
 /* ============================================================
@@ -1818,7 +1904,7 @@ function renderModos(){
   const ic = abas.findIndex(function(a){ return a.id === "__casal__"; });
   if(souDoCasal()){
     const av = casalAvisos();
-    const pendC = av.aten + av.jogo + av.hist;
+    const pendC = av.aten + av.jogo + av.hist + av.foto;
     abas[ic] = { id:"casal", rot:"Nós dois", rotS:"Nós", pt: pendC ? String(pendC) : "" };
     if((!S.desejos || S.desejosRev !== S.rev) && !S.desejosCarregando && !S.desejosErro) desejosCarregar();
   } else { abas.splice(ic, 1); if(S.aba === "casal") S.aba = "inicio"; }
@@ -2782,10 +2868,17 @@ function todosOsNomes(){
 }
 
 /* ---------- componentes ---------- */
+function pintarAvatar(a, nome){
+  const f = (S.fotos || {})[nome];
+  if(f){ a.className = a.className.replace(/\s*foto\b/,"") + " foto"; a.textContent = ""; a.style.backgroundImage = "url(" + f + ")"; }
+  else { a.className = a.className.replace(/\s*foto\b/,""); a.textContent = iniciais(nome); a.style.backgroundImage = ""; }
+  a.style.background = f ? "" : corDe(nome || "?");
+  if(f) a.style.backgroundImage = "url(" + f + ")";
+}
 function avatarMini(nome){
   const a = el("span","avatar", iniciais(nome));
   a.title = nome;
-  a.style.background = corDe(nome);
+  pintarAvatar(a, nome);
   return a;
 }
 function pessoasInline(nomes){
@@ -3712,9 +3805,13 @@ function montarShellCasal(){
   const raiz = $("#view-casal");
   if(!raiz || raiz.dataset.pronto) return;
   raiz.dataset.pronto = "1";
-  ["casal-topo","casal-juntos","casal-acoes","casal-lista","casal-rascunhos","casal-desejos","casal-termo","casal-missao","casal-local"].forEach(function(id){
-    const s = el("section", id === "casal-topo" ? "saudacao" : "card bloco"); s.id = id; raiz.appendChild(s);
-  });
+  const mk = function(id, pai){
+    const sec = el("section", id === "casal-topo" ? "saudacao" : "card bloco"); sec.id = id; pai.appendChild(sec);
+  };
+  mk("casal-topo", raiz);
+  const duo = el("div","casal-duo"); raiz.appendChild(duo);   // Juntos há e Missão da semana lado a lado
+  mk("casal-juntos", duo); mk("casal-missao", duo);
+  ["casal-acoes","casal-lista","casal-foto","casal-rascunhos","casal-desejos","casal-termo","casal-local"].forEach(function(id){ mk(id, raiz); });
 }
 
 function renderCasal(){
@@ -3726,6 +3823,7 @@ function renderCasal(){
   renderJuntos();
   renderCasalAcoes();
   renderCasalLista();
+  renderFotoUnica();
   renderRascunhos();
   renderDesejos();
   renderTermometro();
@@ -3767,7 +3865,8 @@ function casalAvisos(){
   return {
     aten: registrosCasal().filter(function(r){ return r.tipo === "atencao" && r.enviadoEm && !r.resposta && r.para === S.eu; }).length,
     jogo: jogoPendentes().length ? 1 : 0,
-    hist: registrosCasal().filter(function(r){ return registroNaoLido(r, desde); }).length
+    hist: registrosCasal().filter(function(r){ return registroNaoLido(r, desde); }).length,
+    foto: (S.casal && S.casal.fotoMeta && S.casal.fotoMeta[S.eu]) ? 1 : 0
   };
 }
 
@@ -4193,14 +4292,22 @@ function renderDesejos(){
   hj.setAttribute("aria-expanded", String(!!S.jogoAberto));
   hj.appendChild(el("span","hc-i","🃏"));
   const tj = el("span","hc-t");
-  tj.appendChild(el("b", null, "Só se os dois quiserem"));
+  tj.appendChild(el("b", null, "MATCH GAME · Só se os dois quiserem"));
   const nM = S.desejos ? (S.desejos.matches || []).length : 0;
   tj.appendChild(el("span", null, S.desejos ? (nM ? "💞 " + nM + (nM === 1 ? " match" : " matches") : "jogo secreto · nenhum match ainda") : "carregando…"));
   hj.appendChild(tj);
   if(pend.length) hj.appendChild(el("span","badge-novo","sua vez"));
   hj.appendChild(el("span","hc-s", S.jogoAberto ? "▴" : "▾"));
   hj.addEventListener("click", function(){ S.jogoAberto = !S.jogoAberto; renderDesejos(); });
+  const leq = el("div","jogo-leque"); ["🌙","🔥","💞"].forEach(function(e){ leq.appendChild(el("span", null, e)); });
+  box.appendChild(leq);
   box.appendChild(hj);
+  if(S.desejos){
+    const tot = cartasDesejo().filter(function(c){ return nivelAberto(c.nivel); }).length;
+    const fe = cartasDesejo().filter(function(c){ return nivelAberto(c.nivel) && S.desejos.minhas[c.id]; }).length;
+    const pr = el("div","jogo-prog"); const bi = el("i"); bi.style.width = (tot ? Math.round(100*fe/tot) : 0) + "%"; pr.appendChild(bi); box.appendChild(pr);
+    box.appendChild(el("div","vazio-min", "Você respondeu " + fe + " de " + tot + " cartas liberadas"));
+  }
   if(pend.length){
     const al = el("div","alerta jogo-aviso","🔔 " + primeiroNome(parceiro()) + " já respondeu " + (pend.length === 1 ? "1 carta" : pend.length + " cartas") + " — responda para ver se deu match.");
     box.appendChild(al);
@@ -4657,7 +4764,367 @@ renderInicio();
 renderCasal();
 if(!S.eu) abrirPorta();
 
-atualizarAgora().then(agendarPoll);
+
+/* ============================================================
+   AVISOS NO TOPO — nova versão do app e foto de visualização única
+   ============================================================ */
+function renderAvisosTopo(){
+  const box = $("#topo-aviso");
+  if(!box) return;
+  box.innerHTML = "";
+  if(S.novaVersao){
+    const d = el("div","ta");
+    d.appendChild(el("span", null, "🔄 Há uma nova versão do Nossa Família."));
+    const b = el("button","btn","Atualizar agora"); b.type = "button";
+    b.addEventListener("click", atualizarVersao);
+    d.appendChild(b); box.appendChild(d);
+  }
+  const fm = souDoCasal() && S.casal && S.casal.fotoMeta && S.casal.fotoMeta[S.eu];
+  if(fm){
+    const d = el("div","ta foto");
+    d.appendChild(el("span", null, "📸 " + primeiroNome(fm.de) + " enviou uma foto de visualização única."));
+    const b = el("button","btn","Ver agora"); b.type = "button";
+    b.addEventListener("click", function(){ trocarAba("casal"); });
+    d.appendChild(b); box.appendChild(d);
+  }
+  box.hidden = !box.children.length;
+}
+function atualizarVersao(){
+  const fim = function(){ location.reload(); };
+  try{
+    const ps = [];
+    if(window.caches) ps.push(caches.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return caches.delete(k); })); }));
+    if(navigator.serviceWorker) ps.push(navigator.serviceWorker.getRegistrations().then(function(rs){ return Promise.all(rs.map(function(r){ return r.update().catch(function(){}); })); }));
+    Promise.all(ps).then(fim, fim);
+  }catch(e){ fim(); }
+}
+function verificarVersao(){
+  if(!APP_BUILD) return;
+  fetch("version.json?x=" + Date.now(), { cache:"no-store" }).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+    if(j && j.build && j.build !== APP_BUILD && !S.novaVersao){ S.novaVersao = true; renderAvisosTopo(); }
+  }).catch(function(){});
+}
+setInterval(verificarVersao, 5 * 60 * 1000);
+document.addEventListener("visibilitychange", function(){ if(!document.hidden) verificarVersao(); });
+
+/* ============================================================
+   IMAGENS — redimensiona no aparelho antes de enviar
+   ============================================================ */
+function lerImagem(file){
+  return new Promise(function(ok, err){
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = function(){ URL.revokeObjectURL(u); ok(im); };
+    im.onerror = function(){ URL.revokeObjectURL(u); err(new Error("Não consegui abrir essa imagem.")); };
+    im.src = u;
+  });
+}
+function jpegDe(im, lado, q, quadrado){
+  const c = document.createElement("canvas"), w = im.naturalWidth, h = im.naturalHeight;
+  if(quadrado){
+    const m = Math.min(w,h); c.width = c.height = lado;
+    c.getContext("2d").drawImage(im, (w-m)/2, (h-m)/2, m, m, 0, 0, lado, lado);
+  }else{
+    const k = Math.min(1, lado / Math.max(w,h));
+    c.width = Math.max(1, Math.round(w*k)); c.height = Math.max(1, Math.round(h*k));
+    c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+  }
+  return c.toDataURL("image/jpeg", q);
+}
+function fotoLimite(im, maxChars){
+  let lado = 1280, q = .78, d = jpegDe(im, lado, q, false);
+  for(let i = 0; i < 10 && d.length > maxChars; i++){
+    if(q > .45) q -= .1; else { lado = Math.round(lado * .8); q = .7; }
+    d = jpegDe(im, lado, q, false);
+  }
+  if(d.length > maxChars) throw new Error("A foto ficou grande demais. Tente outra.");
+  return d;
+}
+
+/* ============================================================
+   FOTO DE VISUALIZAÇÃO ÚNICA (aba Nós dois)
+   ============================================================ */
+function renderFotoUnica(){
+  const box = $("#casal-foto");
+  if(!box) return;
+  box.innerHTML = "";
+  const par = primeiroNome(parceiro());
+  const meta = (S.casal.fotoMeta || {})[S.eu];
+  const st = (S.casal.fotoStatus || {})[S.eu];
+  box.classList.toggle("tem-novo", !!meta);
+
+  const cab = el("div","foto-cab");
+  cab.appendChild(el("span","hc-i","📸"));
+  const t = el("div"); t.appendChild(el("b", null, "Foto de visualização única"));
+  t.appendChild(el("span","s","Aparece uma vez para " + par + " e some para sempre"));
+  cab.appendChild(t); box.appendChild(cab);
+
+  if(meta){
+    const al = el("div","alerta"); al.style.marginTop = "10px";
+    al.appendChild(el("span", null, "📸 " + primeiroNome(meta.de) + " enviou uma foto para você."));
+    box.appendChild(al);
+    if(S.fotoConfirmar){
+      box.appendChild(el("div","vazio-min","Ao abrir, a foto aparece por 15 segundos e depois some para sempre — não dá para abrir de novo."));
+      const a = el("div","acts"); a.style.marginTop = "8px";
+      const ok = el("button","btn btn-primary btn-sm","Abrir agora"); ok.type = "button"; ok.disabled = !!S.fotoOcupada;
+      ok.addEventListener("click", abrirFotoUnica);
+      const no = el("button","btn btn-ghost btn-sm","Agora não"); no.type = "button";
+      no.addEventListener("click", function(){ S.fotoConfirmar = false; renderFotoUnica(); });
+      a.appendChild(ok); a.appendChild(no); box.appendChild(a);
+    }else{
+      const b = el("button","btn btn-primary btn-sm","👁 Abrir foto"); b.type = "button"; b.style.marginTop = "8px";
+      b.addEventListener("click", function(){ S.fotoConfirmar = true; renderFotoUnica(); });
+      box.appendChild(b);
+    }
+  }
+
+  if(S.fotoPrev){
+    const im = el("img","foto-prev"); im.src = S.fotoPrev; box.appendChild(im);
+    box.appendChild(el("div","vazio-min", par + " vai poder abrir uma única vez. Não dá para impedir captura de tela — envie só para quem você confia."));
+    const a = el("div","acts"); a.style.marginTop = "8px";
+    const env = el("button","btn btn-primary btn-sm","Enviar para " + par); env.type = "button"; env.disabled = !!S.fotoOcupada;
+    env.addEventListener("click", function(){
+      S.fotoOcupada = true; renderFotoUnica();
+      mut("apiFotoEnviar", S.eu, S.fotoPrev, S.ativa).then(function(){ S.fotoPrev = null; avisar("Foto enviada. " + par + " será avisado(a)."); })
+        .catch(function(){}).then(function(){ S.fotoOcupada = false; renderFotoUnica(); });
+    });
+    const can = el("button","btn btn-ghost btn-sm","Cancelar"); can.type = "button";
+    can.addEventListener("click", function(){ S.fotoPrev = null; renderFotoUnica(); });
+    a.appendChild(env); a.appendChild(can); box.appendChild(a);
+  }else{
+    const inp = el("input"); inp.type = "file"; inp.accept = "image/*"; inp.hidden = true;
+    inp.addEventListener("change", function(){
+      const f = inp.files && inp.files[0]; if(!f) return;
+      lerImagem(f).then(function(im){ S.fotoPrev = fotoLimite(im, 60000); renderFotoUnica(); })
+        .catch(function(e){ avisar((e && e.message) || "Não deu para usar essa foto."); });
+    });
+    const b = el("button","btn btn-ghost btn-sm","📷 Enviar uma foto para " + par); b.type = "button"; b.style.marginTop = "10px";
+    b.addEventListener("click", function(){ inp.click(); });
+    box.appendChild(inp); box.appendChild(b);
+  }
+
+  if(st){
+    const pn = primeiroNome(st.para || parceiro());
+    box.appendChild(el("div","foto-st " + (st.vistaEm ? "ok" : "nao"), st.vistaEm ? "👁 " + pn + " abriu a sua última foto " + rotuloRelativo(String(st.vistaEm).slice(0,10)) : "⏳ " + pn + " ainda não abriu a sua última foto"));
+  }
+}
+function abrirFotoUnica(){
+  S.fotoOcupada = true; renderFotoUnica();
+  chamar("apiFotoVer", S.eu).then(function(r){
+    S.fotoConfirmar = false;
+    aplicar(r.estado);
+    mostrarVisor(r.img, r.de);
+  }).catch(function(e){ avisar("Não deu para abrir: " + ((e && e.message) || e)); })
+    .then(function(){ S.fotoOcupada = false; renderFotoUnica(); });
+}
+function mostrarVisor(src, de){
+  const v = el("div","foto-visor");
+  const im = el("img"); im.draggable = false; im.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  im.src = src;
+  const info = el("div","fv-info");
+  const txt = el("div", null, "Foto de " + primeiroNome(de) + " — some em 15 s");
+  const barra = el("div","fv-barra"), pr = el("i"); barra.appendChild(pr);
+  const fe = el("button","btn","Fechar — some agora"); fe.type = "button";
+  info.appendChild(txt); info.appendChild(barra); info.appendChild(fe);
+  v.appendChild(im); v.appendChild(info);
+  let seg = 15, t;
+  const fim = function(){ clearInterval(t); document.removeEventListener("visibilitychange", vis); im.removeAttribute("src"); v.remove(); };
+  const vis = function(){ if(document.hidden) fim(); };
+  t = setInterval(function(){ seg--; txt.textContent = "Foto de " + primeiroNome(de) + " — some em " + seg + " s"; if(seg <= 0) fim(); }, 1000);
+  fe.addEventListener("click", fim);
+  document.addEventListener("visibilitychange", vis);
+  document.body.appendChild(v);
+  setTimeout(function(){ pr.style.width = "0%"; }, 50);
+}
+
+/* ============================================================
+   MEU PERFIL — foto, trocar de pessoa, bloqueio do app
+   ============================================================ */
+function fecharPerfil(){ const o = $("#perfil"); if(o) o.remove(); }
+function abrirPerfil(){
+  fecharPerfil();
+  const ov = el("div","gate"); ov.id = "perfil";
+  ov.appendChild(el("div","gate-box perfil-box"));
+  ov.addEventListener("click", function(e){ if(e.target === ov) fecharPerfil(); });
+  document.body.appendChild(ov);
+  S.perfilModo = null;
+  pintarPerfil();
+}
+function pintarPerfil(){
+  const ov = $("#perfil"); if(!ov) return;
+  const bx = ov.firstChild; bx.innerHTML = "";
+  bx.appendChild(el("h2", null, "Meu perfil"));
+  const av = el("span","avatar grande", iniciais(S.eu)); pintarAvatar(av, S.eu); av.className = av.className + " grande";
+  bx.appendChild(av);
+  const nm = el("div", null, S.eu || "—"); nm.style.cssText = "text-align:center;font-weight:600;margin-bottom:8px"; bx.appendChild(nm);
+  const a1 = el("div","acts"); a1.style.justifyContent = "center";
+  const inp = el("input"); inp.type = "file"; inp.accept = "image/*"; inp.hidden = true;
+  inp.addEventListener("change", function(){
+    const f = inp.files && inp.files[0]; if(!f) return;
+    lerImagem(f).then(function(im){ return mut("apiFoto", S.eu, jpegDe(im, 112, .8, true), S.ativa); })
+      .then(function(){ avisar("Foto de perfil atualizada."); pintarPerfil(); })
+      .catch(function(e){ avisar((e && e.message) || "Não deu para usar essa foto."); });
+  });
+  const bf = el("button","btn btn-sm","📷 " + ((S.fotos || {})[S.eu] ? "Trocar foto" : "Colocar foto")); bf.type = "button";
+  bf.addEventListener("click", function(){ inp.click(); });
+  a1.appendChild(inp); a1.appendChild(bf);
+  if((S.fotos || {})[S.eu]){
+    const br = el("button","btn btn-ghost btn-sm","Remover foto"); br.type = "button";
+    br.addEventListener("click", function(){ mut("apiFoto", S.eu, "", S.ativa).then(pintarPerfil); });
+    a1.appendChild(br);
+  }
+  bx.appendChild(a1);
+  const tr = el("button","btn btn-ghost btn-sm","Trocar de pessoa"); tr.type = "button"; tr.style.marginTop = "6px";
+  tr.addEventListener("click", function(){ fecharPerfil(); abrirPorta(); });
+  const w = el("div","acts"); w.style.justifyContent = "center"; w.appendChild(tr); bx.appendChild(w);
+
+  bx.appendChild(el("h3", null, "🔒 Bloqueio do app"));
+  const c = lockCfg();
+  const modo = S.perfilModo;
+  const campoPin = function(rot){ const i = el("input"); i.type = "password"; i.inputMode = "numeric"; i.maxLength = 6; i.placeholder = rot; i.autocomplete = "off"; return i; };
+  if(modo === "novo" || modo === "alterar"){
+    bx.appendChild(el("div","nota", modo === "alterar" ? "Digite o PIN atual e escolha um novo (4 a 6 números)." : "Escolha um PIN de 4 a 6 números."));
+    const i0 = modo === "alterar" ? campoPin("PIN atual") : null, i1 = campoPin("novo PIN"), i2 = campoPin("repita o PIN");
+    if(i0) bx.appendChild(i0); bx.appendChild(i1); bx.appendChild(i2);
+    const er = el("div","bloq-erro"); er.style.color = "#B5542B"; bx.appendChild(er);
+    const a = el("div","acts");
+    const ok = el("button","btn btn-primary btn-sm","Salvar PIN"); ok.type = "button";
+    ok.addEventListener("click", function(){
+      if(!/^\d{4,6}$/.test(i1.value)){ er.textContent = "Use de 4 a 6 números."; return; }
+      if(i1.value !== i2.value){ er.textContent = "Os dois PINs não são iguais."; return; }
+      const gravar = function(){
+        const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+        hashPin(i1.value, salt).then(function(h){
+          const n = c || { tempo: 60, cred: null };
+          n.pin = h; n.salt = salt; lockSalvar(n); S.perfilModo = null; avisar("PIN salvo. O app agora abre com PIN."); pintarPerfil();
+        });
+      };
+      if(i0) hashPin(i0.value, c.salt).then(function(h){ if(h === c.pin) gravar(); else er.textContent = "PIN atual incorreto."; });
+      else gravar();
+    });
+    const ca = el("button","btn btn-ghost btn-sm","Cancelar"); ca.type = "button";
+    ca.addEventListener("click", function(){ S.perfilModo = null; pintarPerfil(); });
+    a.appendChild(ok); a.appendChild(ca); bx.appendChild(a);
+  }else if(modo === "desativar"){
+    bx.appendChild(el("div","nota","Digite o PIN para desativar o bloqueio."));
+    const i0 = campoPin("PIN"); bx.appendChild(i0);
+    const er = el("div","bloq-erro"); er.style.color = "#B5542B"; bx.appendChild(er);
+    const a = el("div","acts");
+    const ok = el("button","btn btn-primary btn-sm","Desativar"); ok.type = "button";
+    ok.addEventListener("click", function(){ hashPin(i0.value, c.salt).then(function(h){ if(h === c.pin){ try{ localStorage.removeItem("nf.lock"); }catch(e){} S.perfilModo = null; avisar("Bloqueio desativado."); pintarPerfil(); } else er.textContent = "PIN incorreto."; }); });
+    const ca = el("button","btn btn-ghost btn-sm","Cancelar"); ca.type = "button";
+    ca.addEventListener("click", function(){ S.perfilModo = null; pintarPerfil(); });
+    a.appendChild(ok); a.appendChild(ca); bx.appendChild(a);
+  }else if(!c){
+    bx.appendChild(el("div","nota","Protege as informações pessoais: ao abrir o app (e ao voltar a ele), pede um PIN ou a digital/rosto deste aparelho."));
+    const a = el("div","acts");
+    const b = el("button","btn btn-primary btn-sm","Ativar bloqueio"); b.type = "button";
+    b.addEventListener("click", function(){ S.perfilModo = "novo"; pintarPerfil(); });
+    a.appendChild(b); bx.appendChild(a);
+  }else{
+    bx.appendChild(el("div","nota","✔ Bloqueio ativo neste aparelho" + (c.cred ? " · digital/rosto ligado" : "")));
+    const lin = el("div","acts"); lin.style.alignItems = "center";
+    lin.appendChild(el("span", null, "Pedir de novo após:"));
+    const sel = el("select");
+    [[0,"sair do app"],[60,"1 minuto"],[300,"5 minutos"],[1800,"30 minutos"]].forEach(function(o){ const op = el("option", null, o[1]); op.value = o[0]; sel.appendChild(op); });
+    sel.value = String(c.tempo == null ? 60 : c.tempo);
+    sel.addEventListener("change", function(){ c.tempo = Number(sel.value); lockSalvar(c); });
+    lin.appendChild(sel); bx.appendChild(lin);
+    const a = el("div","acts");
+    if(window.PublicKeyCredential){
+      const bb = el("button","btn btn-sm", c.cred ? "Desligar digital/rosto" : "👆 Ligar digital/rosto"); bb.type = "button";
+      bb.addEventListener("click", function(){
+        if(c.cred){ c.cred = null; lockSalvar(c); pintarPerfil(); return; }
+        registrarBiometria().then(function(id){ c.cred = id; lockSalvar(c); avisar("Digital/rosto ligado."); pintarPerfil(); })
+          .catch(function(){ avisar("Não deu para ligar a digital/rosto neste aparelho."); });
+      });
+      a.appendChild(bb);
+    }
+    const ap = el("button","btn btn-ghost btn-sm","Alterar PIN"); ap.type = "button";
+    ap.addEventListener("click", function(){ S.perfilModo = "alterar"; pintarPerfil(); });
+    const ad = el("button","btn btn-ghost btn-sm","Desativar"); ad.type = "button";
+    ad.addEventListener("click", function(){ S.perfilModo = "desativar"; pintarPerfil(); });
+    const ag = el("button","btn btn-ghost btn-sm","Bloquear agora"); ag.type = "button";
+    ag.addEventListener("click", function(){ fecharPerfil(); mostrarBloqueio(); });
+    a.appendChild(ap); a.appendChild(ad); a.appendChild(ag); bx.appendChild(a);
+    bx.appendChild(el("div","nota","O bloqueio vale só para este aparelho. Se esquecer o PIN, limpe os dados do app no aparelho (você escolherá seu nome de novo)."));
+  }
+  const fe = el("button","btn btn-ghost btn-sm","Fechar"); fe.type = "button"; fe.style.marginTop = "14px";
+  fe.addEventListener("click", fecharPerfil);
+  const fw = el("div","acts"); fw.style.justifyContent = "center"; fw.appendChild(fe); bx.appendChild(fw);
+}
+
+/* ============================================================
+   BLOQUEIO DO APP — PIN e digital/rosto (trava local, por aparelho)
+   ============================================================ */
+function lockCfg(){ try{ return JSON.parse(localStorage.getItem("nf.lock") || "null"); }catch(e){ return null; } }
+function lockSalvar(c){ try{ localStorage.setItem("nf.lock", JSON.stringify(c)); }catch(e){} }
+function b64(buf){ return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))); }
+function deb64(x){ return Uint8Array.from(atob(x), function(ch){ return ch.charCodeAt(0); }); }
+function hashPin(pin, salt){
+  return crypto.subtle.importKey("raw", new TextEncoder().encode(String(pin)), "PBKDF2", false, ["deriveBits"])
+    .then(function(k){ return crypto.subtle.deriveBits({ name:"PBKDF2", hash:"SHA-256", salt: deb64(salt), iterations: 120000 }, k, 256); })
+    .then(b64);
+}
+function registrarBiometria(){
+  return navigator.credentials.create({ publicKey:{
+    challenge: crypto.getRandomValues(new Uint8Array(32)),
+    rp:{ name:"Nossa Família" },
+    user:{ id: crypto.getRandomValues(new Uint8Array(16)), name: S.eu || "usuario", displayName: S.eu || "Usuário" },
+    pubKeyCredParams:[{ type:"public-key", alg:-7 },{ type:"public-key", alg:-257 }],
+    authenticatorSelection:{ authenticatorAttachment:"platform", userVerification:"required", residentKey:"discouraged" },
+    timeout: 60000, attestation:"none"
+  }}).then(function(cr){ return b64(cr.rawId); });
+}
+function pedirBiometria(c){
+  return navigator.credentials.get({ publicKey:{
+    challenge: crypto.getRandomValues(new Uint8Array(32)),
+    allowCredentials:[{ type:"public-key", id: deb64(c.cred), transports:["internal"] }],
+    userVerification:"required", timeout: 60000
+  }});
+}
+function mostrarBloqueio(){
+  const c = lockCfg(), box = $("#bloqueio");
+  if(!c || !box) return;
+  box.hidden = false; box.innerHTML = "";
+  const bx = el("div","bloq-box");
+  bx.appendChild(el("div","bloq-icone","🔒"));
+  bx.appendChild(el("h2", null, "Nossa Família"));
+  bx.appendChild(el("p", null, "Digite o PIN para entrar"));
+  const i = el("input"); i.type = "password"; i.inputMode = "numeric"; i.maxLength = 6; i.autocomplete = "off"; i.placeholder = "••••";
+  const er = el("div","bloq-erro");
+  const ok = el("button","btn btn-primary","Desbloquear"); ok.type = "button";
+  const tentar = function(){
+    const ate = Number(localStorage.getItem("nf.lockAte") || 0);
+    if(Date.now() < ate){ er.textContent = "Muitas tentativas. Aguarde " + Math.ceil((ate - Date.now())/1000) + " s."; return; }
+    hashPin(i.value, c.salt).then(function(h){
+      if(h === c.pin){ localStorage.removeItem("nf.lockFalhas"); box.hidden = true; box.innerHTML = ""; S._saiu = null; return; }
+      const f = Number(localStorage.getItem("nf.lockFalhas") || 0) + 1;
+      localStorage.setItem("nf.lockFalhas", String(f));
+      if(f % 5 === 0) localStorage.setItem("nf.lockAte", String(Date.now() + 30000 * (f/5)));
+      er.textContent = "PIN incorreto."; i.value = ""; i.focus();
+    });
+  };
+  ok.addEventListener("click", tentar);
+  i.addEventListener("keydown", function(e){ if(e.key === "Enter") tentar(); });
+  bx.appendChild(i); bx.appendChild(er); bx.appendChild(ok);
+  if(c.cred && window.PublicKeyCredential){
+    const bb = el("button","btn btn-ghost","👆 Usar digital / rosto"); bb.type = "button";
+    const usar = function(){ pedirBiometria(c).then(function(){ box.hidden = true; box.innerHTML = ""; S._saiu = null; }).catch(function(){ er.textContent = "Não reconhecido. Use o PIN."; }); };
+    bb.addEventListener("click", usar);
+    bx.appendChild(bb);
+    setTimeout(usar, 350);
+  }
+  box.appendChild(bx);
+  setTimeout(function(){ try{ i.focus(); }catch(e){} }, 60);
+}
+document.addEventListener("visibilitychange", function(){
+  const c = lockCfg(); if(!c) return;
+  if(document.hidden) S._saiu = Date.now();
+  else if(S._saiu && (Date.now() - S._saiu) >= (c.tempo == null ? 60 : c.tempo) * 1000) mostrarBloqueio();
+});
+if(lockCfg()) mostrarBloqueio();
+
+atualizarAgora().then(function(){ agendarPoll(); verificarVersao(); });
 
 document.addEventListener("visibilitychange", function(){
   if(!document.hidden && !S.ocupado) atualizarAgora();
