@@ -774,6 +774,10 @@ img{max-width:100%}
 .bloq-box .btn-ghost{color:#fff;border-color:rgba(255,255,255,.4)}
 .bloq-erro{color:#FFB4A8;font-size:13px;min-height:18px;margin-bottom:6px}
 .bloq-icone{font-size:44px}
+.novid{background:linear-gradient(135deg,#FFF6DD,#FBE5EA);border:1px solid #E6D3A3;border-radius:16px;padding:14px 16px;margin:0 0 12px}
+.novid h3{margin:0 0 8px;font-size:16px;color:#10193F}
+.novid ul{margin:0 0 10px;padding-left:18px;font-size:14px;line-height:1.45;color:#2A3150}
+.novid li{margin:3px 0}
 </style>
 </head>
 <body>
@@ -891,7 +895,7 @@ img{max-width:100%}
 const USUARIO_URL = (new URLSearchParams(location.search).get("u") || "").replace(/[^\p{L}\p{N} .'\-]/gu, "").trim().slice(0, 40);
 const URL_BASE    = location.origin + location.pathname;
 const API_URL     = "https://script.google.com/macros/s/AKfycbx4Lmp8x7O6ArlO2M5btxe01IOan9F5UJrsmGzMBXm8_RV7eeOpjKJJB261_9kr8TBH/exec";
-const APP_BUILD = "1797360857361";   // preenchido pelo build do app instalável; vazio = sem aviso de versão
+const APP_BUILD = "1797361784826";   // preenchido pelo build do app instalável; vazio = sem aviso de versão
 const ONESIGNAL_APP_ID = "037c0b6b-787c-47f6-bf94-c162bce558ec";   // preenchido pelo build do app instalável (pwa/build.js); vazio = sem push
 const ONESIGNAL_SAFARI_ID = "web.onesignal.auto.4058b815-86ea-44b3-9131-733c406f5a63";
 
@@ -3441,6 +3445,28 @@ function renderInicio(){
   if(S.offline){
     raiz.appendChild(el("div","banner","Sem conexão com o servidor agora — recarregue a página quando a internet voltar."));
   }
+
+  /* novidades: card dispensável com as últimas atualizações */
+  (function(){
+    const ID = "2026-12-15";
+    let visto = ""; try{ visto = localStorage.getItem("nf.novid") || ""; }catch(e){}
+    if(visto === ID) return;
+    const c = el("div","novid");
+    c.appendChild(el("h3",null,"✨ O que há de novo no app"));
+    const ul = el("ul");
+    ["📷 Foto de perfil: toque no seu nome no topo e escolha uma foto no lugar das letras.",
+     "📸 Foto de visualização única, no Nós dois: aparece uma vez e some. Você recebe um aviso quando chega uma.",
+     "🔒 Senha ou digital: no perfil dá para proteger o app com um PIN e com a digital ou o rosto.",
+     "🃏 Jogo Match com visual novo e aviso de \"sua vez\".",
+     "🕘 Histórico do Nós dois colorido por quem enviou, mostrando quem já viu.",
+     "🔄 Aviso no topo quando houver uma versão nova do app, com botão para atualizar."
+    ].forEach(function(t){ ul.appendChild(el("li",null,t)); });
+    c.appendChild(ul);
+    const b = el("button","btn","Entendi"); b.type = "button";
+    b.addEventListener("click", function(){ try{ localStorage.setItem("nf.novid", ID); }catch(e){} c.remove(); });
+    c.appendChild(b);
+    raiz.appendChild(c);
+  })();
 
   /* alertas: contas vencidas em qualquer mês */
   let vencidas = [], vTotal = 0;
