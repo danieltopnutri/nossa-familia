@@ -382,7 +382,22 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .ano,.ano > *{min-width:0}
 
 /* ---------- nós dois ---------- */
-.casal{max-width:1000px;margin:0 auto;padding-left:16px;padding-right:16px;padding-block:16px 48px;display:grid;gap:16px}
+.casal-hero{display:flex;align-items:center;gap:8px}
+.casal-hero .ch-c{font-size:20px}
+.casal-hero .ch-t{margin-left:6px;min-width:0}
+.casal-hero h1{margin:0}
+.hist-cab{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:0;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.hist-cab .hc-i{font-size:22px}
+.hist-cab .hc-t{display:flex;flex-direction:column;flex:1;min-width:0}
+.hist-cab .hc-t span{font-size:12.5px;color:var(--muted,#6b7280)}
+.hist-cab .hc-s{color:var(--muted,#6b7280)}
+.badge-novo{background:#C0392B;color:#fff;border-radius:999px;font-size:11.5px;font-weight:700;padding:2px 9px;white-space:nowrap}
+.tem-novo{box-shadow:0 0 0 2px rgba(192,57,43,.35)}
+.hist-corpo{margin-top:10px}
+.reg-novo{background:rgba(192,57,43,.07);border-radius:8px}
+.jogo-card{background:linear-gradient(135deg,rgba(27,42,107,.08),rgba(201,162,39,.12))}
+.jogo-aviso{margin-top:8px}
+.casal{max-width:1000px;margin:0 auto;padding-left:16px;padding-right:16px;padding-block:16px 48px;display:grid;gap:12px}
 .termo-topo{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px}
 .termo-num{display:flex;align-items:baseline;gap:2px}
 .termo-num .v{font-family:var(--font-mono);font-weight:600;font-size:44px;letter-spacing:-.04em;line-height:1;color:var(--warm)}
@@ -1781,16 +1796,20 @@ function renderModos(){
   const hojeN = ocorrenciasNoPeriodo(hojeISO(), hojeISO()).length;
   const abas = [
     { id:"inicio",  rot:"Início",  pt:"" },
+    { id:"__casal__" },
     { id:"agenda",  rot:"Agenda",  pt: hojeN ? hojeN + " hoje" : "", pts: hojeN ? String(hojeN) : "" },
     { id:"compras", rot:"Compras", pt: pend ? String(pend) : "" },
     { id:"contas",  rot:"Contas",  pt: t.nVencidas ? t.nVencidas + " venc." : "", pts: t.nVencidas ? t.nVencidas + "!" : "" },
     { id:"ano",     rot:"Ano",     pt:"" },
     { id:"brasao",  rot:"Brasão",  pt:"" }
   ];
+  const ic = abas.findIndex(function(a){ return a.id === "__casal__"; });
   if(souDoCasal()){
-    const pendC = registrosCasal().filter(function(r){ return r.tipo === "atencao" && r.enviadoEm && !r.resposta && r.para === S.eu; }).length;
-    abas.push({ id:"casal", rot:"Nós dois", rotS:"Nós", pt: pendC ? String(pendC) : "" });
-  } else if(S.aba === "casal") S.aba = "inicio";
+    const av = casalAvisos();
+    const pendC = av.aten + av.jogo + av.hist;
+    abas[ic] = { id:"casal", rot:"Nós dois", rotS:"Nós", pt: pendC ? String(pendC) : "" };
+    if((!S.desejos || S.desejosRev !== S.rev) && !S.desejosCarregando && !S.desejosErro) desejosCarregar();
+  } else { abas.splice(ic, 1); if(S.aba === "casal") S.aba = "inicio"; }
   nav.innerHTML = "";
   abas.forEach(function(a){
     const b = el("button","modo");
@@ -3681,7 +3700,7 @@ function montarShellCasal(){
   const raiz = $("#view-casal");
   if(!raiz || raiz.dataset.pronto) return;
   raiz.dataset.pronto = "1";
-  ["casal-topo","casal-juntos","casal-termo","casal-local","casal-acoes","casal-missao","casal-desejos","casal-rascunhos","casal-lista"].forEach(function(id){
+  ["casal-topo","casal-juntos","casal-acoes","casal-lista","casal-rascunhos","casal-desejos","casal-termo","casal-missao","casal-local"].forEach(function(id){
     const s = el("section", id === "casal-topo" ? "saudacao" : "card bloco"); s.id = id; raiz.appendChild(s);
   });
 }
@@ -3693,20 +3712,62 @@ function renderCasal(){
   montarShellCasal();
   renderCasalTopo();
   renderJuntos();
-  renderTermometro();
-  renderLocal();
   renderCasalAcoes();
-  renderMissao();
-  renderDesejos();
-  renderRascunhos();
   renderCasalLista();
+  renderRascunhos();
+  renderDesejos();
+  renderTermometro();
+  renderMissao();
+  renderLocal();
+}
+
+/* ---- avisos do casal: atenção pendente, jogo (parceiro já respondeu) e histórico não lido ---- */
+function chaveVisto(){ return "nf.casalVisto." + S.eu; }
+function casalVisto(){
+  try{
+    const v = localStorage.getItem(chaveVisto());
+    if(v) return v;
+    const agora = new Date().toISOString();
+    localStorage.setItem(chaveVisto(), agora);
+    return agora;
+  }catch(e){ return S._casalVisto || (S._casalVisto = new Date().toISOString()); }
+}
+function casalMarcarVisto(){
+  const agora = new Date().toISOString();
+  S._casalVisto = agora;
+  try{ localStorage.setItem(chaveVisto(), agora); }catch(e){}
+}
+function registroNaoLido(r, desde){
+  if(r.tipo === "atencao" && !r.enviadoEm) return false;
+  if(r.de === S.eu) return false;
+  return (r.enviadoEm || r.criadoEm || "") > desde;
+}
+function jogoPendentes(){
+  const v = S.desejos;
+  if(!v || !v.parceiroResp) return [];
+  return cartasDesejo().filter(function(c){ return nivelAberto(c.nivel) && v.parceiroResp.indexOf(c.id) >= 0 && !v.minhas[c.id]; });
+}
+function casalAvisos(){
+  const desde = casalVisto();
+  return {
+    aten: registrosCasal().filter(function(r){ return r.tipo === "atencao" && r.enviadoEm && !r.resposta && r.para === S.eu; }).length,
+    jogo: jogoPendentes().length ? 1 : 0,
+    hist: registrosCasal().filter(function(r){ return registroNaoLido(r, desde); }).length
+  };
 }
 
 function renderCasalTopo(){
   const box = $("#casal-topo");
   box.innerHTML = "";
-  box.appendChild(el("h1", null, "Nós dois"));
-  box.appendChild(el("span","dt", primeiroNome(S.eu) + " & " + primeiroNome(parceiro()) + " · só vocês veem esta aba"));
+  const hero = el("div","casal-hero");
+  hero.appendChild(avatarMini(S.eu));
+  hero.appendChild(el("span","ch-c","💞"));
+  hero.appendChild(avatarMini(parceiro()));
+  const tx = el("div","ch-t");
+  tx.appendChild(el("h1", null, "Nós dois"));
+  tx.appendChild(el("span","dt", primeiroNome(S.eu) + " & " + primeiroNome(parceiro()) + " · só vocês veem esta aba"));
+  hero.appendChild(tx);
+  box.appendChild(hero);
 }
 
 function renderTermometro(){
@@ -4092,9 +4153,9 @@ function desejosCarregar(forcar){
   if(S.desejosCarregando) return;
   if(!forcar && S.desejos && S.desejosRev === S.rev) return;
   S.desejosCarregando = true;
-  chamar("apiDesejos", S.eu).then(function(v){ S.desejos = v; S.desejosRev = S.rev; })
+  chamar("apiDesejos", S.eu).then(function(v){ S.desejos = v; S.desejosRev = S.rev; S.desejosErro = ""; })
     .catch(function(e){ S.desejosErro = (e && e.message) || String(e); })
-    .then(function(){ S.desejosCarregando = false; renderDesejos(); });
+    .then(function(){ S.desejosCarregando = false; renderDesejos(); try{ renderModos(); }catch(e){} });
 }
 function desejosChamar(fn){
   const args = Array.prototype.slice.call(arguments, 1);
@@ -4103,16 +4164,44 @@ function desejosChamar(fn){
     S.desejos = v; S.desejosRev = S.rev;
     if(v && v.matchNovo){ avisar("💞 Deu match! Os dois quiseram a mesma coisa."); atualizarAgora(); }
   }).catch(function(e){ avisar("Não deu: " + ((e && e.message) || e)); })
-    .then(function(){ S.desejosOcupado = false; renderDesejos(); });
+    .then(function(){ S.desejosOcupado = false; renderDesejos(); try{ renderModos(); }catch(e){} });
 }
 
 function renderDesejos(){
   const box = $("#casal-desejos");
   if(!box) return;
   box.innerHTML = "";
-  const h = el("div","cart-h");
-  h.appendChild(el("h2", null, "Só se os dois quiserem"));
-  box.appendChild(h);
+  const pend = jogoPendentes();
+  box.classList.add("jogo-card");
+  box.classList.toggle("tem-novo", pend.length > 0);
+  const hj = el("button","hist-cab jogo-cab"); hj.type = "button";
+  hj.setAttribute("aria-expanded", String(!!S.jogoAberto));
+  hj.appendChild(el("span","hc-i","🃏"));
+  const tj = el("span","hc-t");
+  tj.appendChild(el("b", null, "Só se os dois quiserem"));
+  const nM = S.desejos ? (S.desejos.matches || []).length : 0;
+  tj.appendChild(el("span", null, S.desejos ? (nM ? "💞 " + nM + (nM === 1 ? " match" : " matches") : "jogo secreto · nenhum match ainda") : "carregando…"));
+  hj.appendChild(tj);
+  if(pend.length) hj.appendChild(el("span","badge-novo","sua vez"));
+  hj.appendChild(el("span","hc-s", S.jogoAberto ? "▴" : "▾"));
+  hj.addEventListener("click", function(){ S.jogoAberto = !S.jogoAberto; renderDesejos(); });
+  box.appendChild(hj);
+  if(pend.length){
+    const al = el("div","alerta jogo-aviso","🔔 " + primeiroNome(parceiro()) + " já respondeu " + (pend.length === 1 ? "1 carta" : pend.length + " cartas") + " — responda para ver se deu match.");
+    box.appendChild(al);
+  }
+  if(!S.jogoAberto){
+    if(pend.length){
+      const go = el("button","btn btn-primary btn-sm","Jogar agora"); go.type = "button"; go.style.marginTop = "8px";
+      go.addEventListener("click", function(){
+        S.jogoAberto = true;
+        const c = pend[0]; if(c) S.desejoNivel = c.nivel;
+        renderDesejos();
+      });
+      box.appendChild(go);
+    }
+    return;
+  }
   const intro = el("div","vazio-min","Cada um marca no próprio celular o que toparia. O outro nunca vê o que você marcou: só aparece o que os dois quiseram — o match. O que só um marcou fica em silêncio, e silêncio não é “não”.");
   intro.style.marginBottom = "10px";
   box.appendChild(intro);
@@ -4280,27 +4369,52 @@ function renderRascunhos(){
 function renderCasalLista(){
   const box = $("#casal-lista");
   box.innerHTML = "";
-  const h = el("div","cart-h");
-  h.appendChild(el("h2", null, S.casalHist ? "Histórico completo" : "Últimos 30 dias"));
-  const tog = el("button","btn btn-ghost btn-sm", S.casalHist ? "Ver só 30 dias" : "Ver histórico"); tog.type = "button"; tog.style.marginLeft = "auto";
-  tog.addEventListener("click", function(){ S.casalHist = !S.casalHist; renderCasalLista(); });
-  h.appendChild(tog);
-  box.appendChild(h);
+  const desde = S._histDesde || casalVisto();
+  const regsTodos = registrosCasal().filter(function(r){ return !(r.tipo === "atencao" && !r.enviadoEm); });
+  const novos = regsTodos.filter(function(r){ return registroNaoLido(r, desde); }).length;
+  box.classList.toggle("tem-novo", novos > 0);
 
+  const h = el("button","hist-cab"); h.type = "button";
+  h.setAttribute("aria-expanded", String(!!S.casalHistAberto));
+  h.appendChild(el("span","hc-i","🕘"));
+  const t = el("span","hc-t");
+  t.appendChild(el("b", null, "Histórico dos registros"));
+  t.appendChild(el("span", null, regsTodos.length ? regsTodos.length + (regsTodos.length === 1 ? " registro" : " registros") : "nada registrado ainda"));
+  h.appendChild(t);
+  if(novos) h.appendChild(el("span","badge-novo", novos + (novos === 1 ? " novo" : " novos")));
+  h.appendChild(el("span","hc-s", S.casalHistAberto ? "▴" : "▾"));
+  h.addEventListener("click", function(){
+    S.casalHistAberto = !S.casalHistAberto;
+    if(S.casalHistAberto){ S._histDesde = desde; casalMarcarVisto(); }
+    else { S._histDesde = null; }
+    renderCasalLista(); renderModos();
+  });
+  box.appendChild(h);
+  if(!S.casalHistAberto) return;
+
+  const corpo = el("div","hist-corpo");
   const de = addDias(hojeISO(), -30);
-  let regs = registrosCasal().filter(function(r){ return !(r.tipo === "atencao" && !r.enviadoEm); });
+  let regs = regsTodos;
   if(!S.casalHist) regs = regs.filter(function(r){ return dataDoRegistro(r) >= de; });
-  regs.sort(function(a,b){ return (b.enviadoEm || b.criadoEm || "") < (a.enviadoEm || a.criadoEm || "") ? -1 : 1; });
+  regs = regs.slice().sort(function(a,b){ return (b.enviadoEm || b.criadoEm || "") < (a.enviadoEm || a.criadoEm || "") ? -1 : 1; });
   if(!regs.length){
     const v = el("div","mes-vazio");
     v.appendChild(el("b", null, "Nada registrado ainda"));
     v.appendChild(el("div", null, "Comece com um elogio. É o jeito mais rápido de aquecer o termômetro."));
-    box.appendChild(v);
-    return;
+    corpo.appendChild(v);
+  }else{
+    const ul = el("ul");
+    regs.forEach(function(r){
+      const li = linhaCasal(r);
+      if(registroNaoLido(r, desde)) li.classList.add("reg-novo");
+      ul.appendChild(li);
+    });
+    corpo.appendChild(ul);
   }
-  const ul = el("ul");
-  regs.forEach(function(r){ ul.appendChild(linhaCasal(r)); });
-  box.appendChild(ul);
+  const tog = el("button","btn btn-ghost btn-sm", S.casalHist ? "Ver só os últimos 30 dias" : "Ver histórico completo"); tog.type = "button";
+  tog.addEventListener("click", function(){ S.casalHist = !S.casalHist; renderCasalLista(); });
+  corpo.appendChild(tog);
+  box.appendChild(corpo);
 }
 
 function linhaCasal(r){
