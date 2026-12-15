@@ -395,6 +395,18 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .tem-novo{box-shadow:0 0 0 2px rgba(192,57,43,.35)}
 .hist-corpo{margin-top:10px}
 .reg-novo{background:rgba(192,57,43,.07);border-radius:8px}
+.hist-corpo ul{display:grid;gap:8px;list-style:none;margin:0;padding:0}
+.hist-corpo .reg{border-radius:12px;padding:10px 12px;border:1px solid transparent}
+.hist-corpo .reg + .reg{border-top:1px solid transparent}
+.hist-corpo .reg-a{background:#E4ECFB;border-color:#C9D8F5}
+.hist-corpo .reg-b{background:#FBE5EA;border-color:#F4C9D3}
+.hist-corpo .reg-par{background:#F6EEDC;border-color:#E6D6AE}
+.hist-corpo .reg-novo{box-shadow:0 0 0 2px #C0392B inset}
+.visto-st{display:block;margin-top:4px;font-size:12px;font-weight:600}
+.visto-st.ok{color:#2F6B3F}.visto-st.nao{color:#B5542B}
+.tag-novo{color:#C0392B}
+.leg-hist{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin-bottom:8px}
+.leg-hist i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .jogo-card{background:linear-gradient(135deg,rgba(27,42,107,.08),rgba(201,162,39,.12))}
 .jogo-aviso{margin-top:8px}
 .casal{max-width:1000px;margin:0 auto;padding-left:16px;padding-right:16px;padding-block:16px 48px;display:grid;gap:12px}
@@ -3740,7 +3752,10 @@ function casalMarcarVisto(){
 function registroNaoLido(r, desde){
   if(r.tipo === "atencao" && !r.enviadoEm) return false;
   if(r.de === S.eu) return false;
-  return (r.enviadoEm || r.criadoEm || "") > desde;
+  if(r.de){   // enviado pelo outro: "visto" é gravado no servidor
+    return !r.vistoEm && (r.enviadoEm || r.criadoEm || "") > addDias(hojeISO(), -14);
+  }
+  return (r.enviadoEm || r.criadoEm || "") > desde;   // match: vale para os dois, controlado por aparelho
 }
 function jogoPendentes(){
   const v = S.desejos;
@@ -4371,7 +4386,7 @@ function renderCasalLista(){
   box.innerHTML = "";
   const desde = S._histDesde || casalVisto();
   const regsTodos = registrosCasal().filter(function(r){ return !(r.tipo === "atencao" && !r.enviadoEm); });
-  const novos = regsTodos.filter(function(r){ return registroNaoLido(r, desde); }).length;
+  const novos = S.casalHistAberto ? 0 : regsTodos.filter(function(r){ return registroNaoLido(r, desde); }).length;
   box.classList.toggle("tem-novo", novos > 0);
 
   const h = el("button","hist-cab"); h.type = "button";
@@ -4385,14 +4400,28 @@ function renderCasalLista(){
   h.appendChild(el("span","hc-s", S.casalHistAberto ? "▴" : "▾"));
   h.addEventListener("click", function(){
     S.casalHistAberto = !S.casalHistAberto;
-    if(S.casalHistAberto){ S._histDesde = desde; casalMarcarVisto(); }
-    else { S._histDesde = null; }
+    if(S.casalHistAberto){
+      S._histDesde = desde;
+      S._histNovos = {};
+      let mudou = false;
+      regsTodos.forEach(function(r){
+        if(registroNaoLido(r, desde)){ S._histNovos[r.id] = 1; if(r.de){ r.vistoEm = new Date().toISOString(); mudou = true; } }
+      });
+      casalMarcarVisto();
+      if(mudou) mut("apiCasalVisto", S.eu, S.ativa).catch(function(){});
+    }else{ S._histDesde = null; S._histNovos = {}; }
     renderCasalLista(); renderModos();
   });
   box.appendChild(h);
   if(!S.casalHistAberto) return;
 
   const corpo = el("div","hist-corpo");
+  const leg = el("div","leg-hist");
+  [["#E4ECFB", (S.casalNomes||[])[0]],["#FBE5EA", (S.casalNomes||[])[1]]].forEach(function(p){
+    if(!p[1]) return;
+    const sp = el("span"); const i = el("i"); i.style.background = p[0]; sp.appendChild(i); sp.appendChild(document.createTextNode(primeiroNome(p[1]))); leg.appendChild(sp);
+  });
+  corpo.appendChild(leg);
   const de = addDias(hojeISO(), -30);
   let regs = regsTodos;
   if(!S.casalHist) regs = regs.filter(function(r){ return dataDoRegistro(r) >= de; });
@@ -4406,7 +4435,7 @@ function renderCasalLista(){
     const ul = el("ul");
     regs.forEach(function(r){
       const li = linhaCasal(r);
-      if(registroNaoLido(r, desde)) li.classList.add("reg-novo");
+      if(S._histNovos && S._histNovos[r.id]){ li.classList.add("reg-novo"); li.querySelector(".conta-meta").appendChild(el("b","tag-novo"," ● novo")); }
       ul.appendChild(li);
     });
     corpo.appendChild(ul);
@@ -4418,7 +4447,8 @@ function renderCasalLista(){
 }
 
 function linhaCasal(r){
-  const li = el("li","reg reg-" + r.tipo);
+  const iAut = (S.casalNomes || []).indexOf(r.de);
+  const li = el("li","reg reg-" + r.tipo + (r.tipo === "match" ? " reg-par" : (iAut === 1 ? " reg-b" : " reg-a")));
   const ic = el("div","reg-ic", r.tipo === "elogio" ? "💛" : (r.tipo === "atencao" ? "⚠️" : (r.tipo === "match" ? "💞" : "❤️")));
   li.appendChild(ic);
   const main = el("div","conta-main");
@@ -4435,6 +4465,11 @@ function linhaCasal(r){
   if(c) partes.push(c.emoji + " " + c.rot);
   if(r.tipo === "atencao" && r.resposta) partes.push({ entendi:"✔ Entendi", conversar:"🗣 Vamos conversar", naoVi:"🤔 Não vi assim" }[r.resposta]);
   main.appendChild(el("span","conta-meta", partes.join(" · ")));
+  if(r.de && r.de === S.eu && r.enviadoEm){
+    const par = primeiroNome(r.para || parceiro());
+    const v = el("span", "visto-st " + (r.vistoEm ? "ok" : "nao"), r.vistoEm ? "✓✓ " + par + " viu " + rotuloRelativo(String(r.vistoEm).slice(0,10)) : "⏳ " + par + " ainda não viu");
+    main.appendChild(v);
+  }
   if(r.tipo === "atencao" && !r.resposta && r.para === S.eu){
     const resp = el("div","acts"); resp.style.marginTop = "6px";
     [["entendi","Entendi"],["conversar","Vamos conversar"],["naoVi","Não vi assim"]].forEach(function(p){
