@@ -593,6 +593,43 @@ table.ano-tab tfoot td:first-child{font-family:var(--font-ui)}
 .alerta b{font-weight:600}
 .alerta.ok{background:var(--ok-soft);color:var(--ok)}
 
+/* ---------- tarefas da casa ---------- */
+.tf-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.tf-cab h2{margin:0}
+.tf-abas,.tf-seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tf-abas .n{margin-left:6px}
+.tf-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--danger);margin-left:6px;vertical-align:1px}
+.tf-form{background:var(--surface-2);border-radius:var(--r);padding:12px;margin-bottom:12px}
+.tf-form .fld{background:var(--surface)}
+.tf-dias,.tf-form .quem,.tf-sug{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tf-dias .lbl,.tf-form .quem .lbl,.tf-sug .lbl{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);margin-right:2px}
+.tf-sug{margin-top:10px}
+.tf-sug .lbl{flex:1 1 100%}
+.chip.dia{min-width:44px;justify-content:center;text-transform:capitalize}
+.tf-prog{margin-bottom:6px;font-size:13px;color:var(--ink-2)}
+.tf-bar{height:6px;border-radius:999px;background:var(--line-soft);overflow:hidden;margin-top:6px}
+.tf-bar i{display:block;height:100%;background:var(--ok);border-radius:999px;transition:width .25s}
+.tf-grupo{margin-top:12px}
+.tf-gh{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);font-weight:600;margin-bottom:2px;display:flex;gap:8px;align-items:baseline}
+.tf-gh small{font-weight:400;text-transform:none;letter-spacing:0;font-size:11.5px}
+.tf-grupo.atrasadas .tf-gh{color:var(--danger)}
+.tf-lista{list-style:none;margin:0;padding:0}
+.tf-item{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0}
+.tf-item + .tf-item{border-top:1px solid var(--line-soft)}
+.tf-chk{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);background:var(--surface);color:#fff;font-weight:700;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+.tf-chk[aria-pressed="true"]{background:var(--ok);border-color:var(--ok)}
+.tf-item.atrasada .tf-chk{border-color:var(--danger)}
+.tf-ic{text-align:center;font-size:16px}
+.tf-main{min-width:0}
+.tf-tit{display:block;width:100%;text-align:left;background:none;border:0;padding:0;font-weight:500;line-height:20px;cursor:pointer;overflow-wrap:anywhere;color:var(--ink)}
+.tf-item.feita .tf-tit{color:var(--ink-3);text-decoration:line-through}
+.tf-meta{display:block;font-size:11.5px;line-height:16px;color:var(--ink-3);overflow-wrap:anywhere}
+.tf-item.atrasada .tf-meta{color:var(--danger)}
+.tf-prazo{font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 9px;background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
+.tf-prazo.venc{background:var(--danger-soft);color:var(--danger)}
+.tf-prazo.hoje{background:var(--warm-soft);color:var(--ink)}
+.tarefas .mais{margin-top:12px}
+
 /* ---------- agenda: eventos ---------- */
 .evt{display:grid;grid-template-columns:52px minmax(0,1fr) 28px;align-items:center;gap:10px;padding:8px 13px}
 .evt + .evt{border-top:1px solid var(--line-soft)}
@@ -903,7 +940,7 @@ img{max-width:100%}
 const USUARIO_URL = (new URLSearchParams(location.search).get("u") || "").replace(/[^\p{L}\p{N} .'\-]/gu, "").trim().slice(0, 40);
 const URL_BASE    = location.origin + location.pathname;
 const API_URL     = "https://script.google.com/macros/s/AKfycbx4Lmp8x7O6ArlO2M5btxe01IOan9F5UJrsmGzMBXm8_RV7eeOpjKJJB261_9kr8TBH/exec";
-const APP_BUILD = "1797444615901";   // preenchido pelo build do app instalável; vazio = sem aviso de versão
+const APP_BUILD = "1797454426878";   // preenchido pelo build do app instalável; vazio = sem aviso de versão
 const ONESIGNAL_APP_ID = "037c0b6b-787c-47f6-bf94-c162bce558ec";   // preenchido pelo build do app instalável (pwa/build.js); vazio = sem push
 const ONESIGNAL_SAFARI_ID = "web.onesignal.auto.4058b815-86ea-44b3-9131-733c406f5a63";
 
@@ -995,7 +1032,8 @@ const S = {
   eventos:[], datas:[], familia:[],
   calMes:null, calDia:null, filtroPessoa:"todos",
   editandoEv:null, editandoData:null, formEvAberto:false, formDataAberto:false,
-  casal:{ registros:[], missoes:{} }, casalNomes:[], formCasal:null, casalHist:false
+  casal:{ registros:[], missoes:{} }, casalNomes:[], formCasal:null, casalHist:false,
+  tarefas:[], tfAba:"semana", tfForm:null, tfConcl:false, tfPassados:false
 };
 
 /* ============ camada de dados (servidor Apps Script) ============ */
@@ -1026,6 +1064,7 @@ function aplicar(est){
   S.meses = est.meses || [];
   S.eventos = est.eventos || [];
   S.datas = est.datas || [];
+  S.tarefas = est.tarefas || [];
   S.familia = est.familia || [];
   S.casal = est.casal || { registros:[], missoes:{} };
   if(!S.casal.registros) S.casal.registros = [];
@@ -3456,18 +3495,14 @@ function renderInicio(){
 
   /* novidades: card dispensável com as últimas atualizações */
   (function(){
-    const ID = "2026-12-15";
+    const ID = "2026-12-16";
     let visto = ""; try{ visto = localStorage.getItem("nf.novid") || ""; }catch(e){}
     if(visto === ID) return;
     const c = el("div","novid");
     c.appendChild(el("h3",null,"✨ O que há de novo no app"));
     const ul = el("ul");
-    ["📷 Foto de perfil: toque no seu nome no topo e escolha uma foto no lugar das letras.",
-     "📸 Foto de visualização única, no Nós dois: aparece uma vez e some. Você recebe um aviso quando chega uma.",
-     "🔒 Senha ou digital: no perfil dá para proteger o app com um PIN e com a digital ou o rosto.",
-     "🃏 Jogo Match com visual novo e aviso de \"sua vez\".",
-     "🕘 Histórico do Nós dois colorido por quem enviou, mostrando quem já viu.",
-     "🔄 Aviso no topo quando houver uma versão nova do app, com botão para atualizar."
+    ["🏠 Tarefas da casa, aqui no Início: rotina da semana (lixo, roupa, limpeza…) para marcar dia a dia e pendências de longo prazo, com prazo e responsável.",
+     "🔎 Histórico do Nós dois com busca e filtro por período e por tipo de registro."
     ].forEach(function(t){ ul.appendChild(el("li",null,t)); });
     c.appendChild(ul);
     const b = el("button","btn","Entendi"); b.type = "button";
@@ -3518,6 +3553,9 @@ function renderInicio(){
     return c;
   }
   function fechar(c){ if(c._mais) c.appendChild(c._mais); }
+
+  /* tarefas da casa */
+  cartaoTarefasInicio(grid);
 
   /* hoje e amanhã */
   const c1 = bloco("Hoje e amanhã", "agenda", "Ver agenda →");
@@ -3641,6 +3679,403 @@ function renderInicio(){
   inp.addEventListener("click", function(){ inp.select(); try{ navigator.clipboard && navigator.clipboard.writeText(inp.value).then(function(){ avisar("Link copiado."); }); }catch(e){} });
   meta.appendChild(inp);
   raiz.appendChild(meta);
+}
+
+
+/* ============================================================
+   TAREFAS DA CASA — rotina da semana e pendências de longo prazo
+   ============================================================ */
+const AREAS_TAREFA = [["casa","🏠 Casa"],["carro","🚗 Carro"],["docs","📄 Documentos"],["saude","🩺 Saúde"],["fin","💰 Finanças"],["outros","✨ Outros"]];
+const AREA_EMOJI = { casa:"🏠", carro:"🚗", docs:"📄", saude:"🩺", fin:"💰", outros:"✨" };
+const ORDEM_DIAS = [1,2,3,4,5,6,0];
+const SUG_ROTINA = [
+  { titulo:"Tirar o lixo", dias:[1,3,5] },
+  { titulo:"Lavar e estender as roupas", dias:[2,6] },
+  { titulo:"Limpar os banheiros", dias:[6] },
+  { titulo:"Passar pano na casa", dias:[6] },
+  { titulo:"Trocar a roupa de cama", dias:[0] },
+  { titulo:"Regar as plantas", dias:[3,6] }
+];
+const SUG_PEND = [
+  { titulo:"Limpar a caixa d'água", area:"casa" },
+  { titulo:"Revisão do carro", area:"carro" },
+  { titulo:"Dedetização da casa", area:"casa" },
+  { titulo:"Conferir documentos que vencem", area:"docs" },
+  { titulo:"Check-up médico da família", area:"saude" }
+];
+
+function tarefasLista(){ return S.tarefas || []; }
+function inicioSemanaISO(iso){ return addDias(iso, -((deISO(iso).getDay() + 6) % 7)); }   /* semana de segunda a domingo */
+function tarefaInicio(t){ return t.inicio || String(t.criadoEm || "").slice(0,10) || "0000-00-00"; }
+
+/* a rotina cai neste dia? */
+function tarefaOcorre(t, iso){
+  if(t.tipo !== "rotina" || iso < tarefaInicio(t)) return false;
+  if(t.repete === "mensal"){
+    const p = iso.split("-"), ult = new Date(Number(p[0]), Number(p[1]), 0).getDate();
+    return Number(p[2]) === Math.min(Number(t.diaMes) || 1, ult);
+  }
+  if((t.dias || []).indexOf(deISO(iso).getDay()) < 0) return false;
+  if(t.repete === "quinzenal") return Math.floor(diasEntre(inicioSemanaISO(tarefaInicio(t)), inicioSemanaISO(iso)) / 7) % 2 === 0;
+  return true;
+}
+function ocorrenciasSemana(base){
+  const ini = inicioSemanaISO(base), out = [];
+  for(let i = 0; i < 7; i++){
+    const iso = addDias(ini, i);
+    tarefasLista().forEach(function(t){ if(tarefaOcorre(t, iso)) out.push({ t:t, iso:iso, feita:(t.feitas && t.feitas[iso]) || null }); });
+  }
+  return out;
+}
+
+/* ---- ações (atualiza a tela na hora e salva em seguida) ---- */
+function addTarefa(dados){
+  dados.criadoPor = S.eu;
+  S.tarefas = tarefasLista();
+  S.tarefas.push(Object.assign({ id:"tmp-" + Math.random().toString(36).slice(2), feitas:{}, inicio:hojeISO(), criadoEm:new Date().toISOString(), concluidaEm:null, concluidaPor:"" }, dados));
+  renderInicio();
+  return mut("apiAddTarefa", dados, S.ativa);
+}
+function patchTarefa(id, patch){
+  const t = tarefasLista().find(function(x){ return x.id === id; });
+  if(t) Object.assign(t, patch);
+  renderInicio();
+  return mut("apiPatchTarefa", id, patch, S.ativa);
+}
+function delTarefa(id){
+  S.tarefas = tarefasLista().filter(function(x){ return x.id !== id; });
+  renderInicio();
+  return mut("apiDelTarefa", id, S.ativa);
+}
+function tarefaFeita(id, iso, feita){
+  const t = tarefasLista().find(function(x){ return x.id === id; });
+  if(t){
+    if(t.tipo === "rotina"){
+      t.feitas = t.feitas || {};
+      if(feita) t.feitas[iso] = { por:S.eu, em:new Date().toISOString() }; else delete t.feitas[iso];
+    }else{ t.concluidaEm = feita ? new Date().toISOString() : null; t.concluidaPor = feita ? S.eu : ""; }
+  }
+  renderInicio();
+  return mut("apiTarefaFeita", id, iso || "", !!feita, S.eu, S.ativa);
+}
+
+/* ---- rótulos ---- */
+function rotuloFreqTarefa(t){
+  if(t.repete === "mensal") return "Todo mês · dia " + (t.diaMes || 1);
+  const dias = ORDEM_DIAS.filter(function(n){ return (t.dias || []).indexOf(n) >= 0; }).map(function(n){ return DIAS_CURTO[n]; }).join(", ");
+  return (t.repete === "quinzenal" ? "A cada 2 semanas" : "Toda semana") + " · " + dias;
+}
+function rotuloPrazo(prazo){
+  const n = diasEntre(hojeISO(), prazo);
+  if(n < 0) return { txt:"venceu há " + (-n) + (n === -1 ? " dia" : " dias"), cls:"venc" };
+  if(n === 0) return { txt:"vence hoje", cls:"hoje" };
+  if(n === 1) return { txt:"vence amanhã", cls:"hoje" };
+  if(n <= 45) return { txt:"em " + n + " dias", cls:"" };
+  return { txt:"até " + dataCurta(prazo), cls:"" };
+}
+function rotuloDiaTarefa(iso, hoje){
+  const n = diasEntre(hoje, iso);
+  const nome = n === 0 ? "Hoje" : (n === 1 ? "Amanhã" : DIAS_SEMANA[deISO(iso).getDay()].replace(/^./, function(c){ return c.toUpperCase(); }));
+  return nome;
+}
+
+/* ---- formulário (o rascunho fica em S.tfForm, então sobrevive a atualizações da tela) ---- */
+function tfFormVazio(tipo){
+  return { id:null, tipo:tipo || "rotina", titulo:"", obs:"", quem:[], repete:"semanal", dias:[], diaMes:1, prazo:"", area:"casa" };
+}
+function tfFormDe(t){
+  return { id:t.id, tipo:t.tipo, titulo:t.titulo || "", obs:t.obs || "", quem:(t.quem || []).slice(), repete:t.repete || "semanal",
+           dias:(t.dias || []).slice(), diaMes:t.diaMes || 1, prazo:t.prazo || "", area:t.area || "casa" };
+}
+function tfFormulario(){
+  const F = S.tfForm;
+  const box = el("div","edit tf-form");
+  if(!F.id){
+    const seg = el("div","tf-seg");
+    [["rotina","🔁 Rotina da semana"],["pendencia","📌 Pendência"]].forEach(function(p){
+      const b = el("button","chip", p[1]); b.type = "button"; b.setAttribute("aria-pressed", String(F.tipo === p[0]));
+      b.addEventListener("click", function(){ F.tipo = p[0]; renderInicio(); });
+      seg.appendChild(b);
+    });
+    box.appendChild(seg);
+  }
+  const r1 = el("div","row");
+  const fTit = campo(F.tipo === "rotina" ? "Tarefa" : "Pendência", "text", F.titulo, { flex:"1 1 100%" });
+  fTit.input.placeholder = F.tipo === "rotina" ? "ex.: Tirar o lixo" : "ex.: Limpar a caixa d'água";
+  fTit.input.maxLength = 90;
+  fTit.input.addEventListener("input", function(){ F.titulo = fTit.input.value; });
+  r1.appendChild(fTit.wrap); box.appendChild(r1);
+
+  if(F.tipo === "rotina"){
+    const r2 = el("div","row");
+    const fRep = campoSelect("Repete", [["semanal","Toda semana"],["quinzenal","A cada 2 semanas"],["mensal","Todo mês"]], F.repete, { flex:"1 1 180px" });
+    fRep.input.addEventListener("change", function(){ F.repete = fRep.input.value; renderInicio(); });
+    r2.appendChild(fRep.wrap);
+    if(F.repete === "mensal"){
+      const fDm = campo("Dia do mês", "number", F.diaMes, { flex:"0 0 120px" });
+      fDm.input.min = "1"; fDm.input.max = "31"; fDm.input.inputMode = "numeric";
+      fDm.input.addEventListener("input", function(){ F.diaMes = Number(fDm.input.value) || 1; });
+      r2.appendChild(fDm.wrap);
+    }
+    box.appendChild(r2);
+    if(F.repete !== "mensal"){
+      const d = el("div","tf-dias"); d.appendChild(el("span","lbl","Dias"));
+      ORDEM_DIAS.forEach(function(n){
+        const b = el("button","chip dia", DIAS_CURTO[n]); b.type = "button"; b.setAttribute("aria-pressed", String(F.dias.indexOf(n) >= 0));
+        b.addEventListener("click", function(){
+          const i = F.dias.indexOf(n); if(i >= 0) F.dias.splice(i, 1); else F.dias.push(n);
+          b.setAttribute("aria-pressed", String(F.dias.indexOf(n) >= 0));
+        });
+        d.appendChild(b);
+      });
+      box.appendChild(d);
+    }
+  }else{
+    const r2 = el("div","row");
+    const fPrazo = campo("Prazo (opcional)", "date", F.prazo, { flex:"0 0 170px" });
+    fPrazo.input.addEventListener("change", function(){ F.prazo = fPrazo.input.value; });
+    const fArea = campoSelect("Área", AREAS_TAREFA, F.area, { flex:"1 1 150px" });
+    fArea.input.addEventListener("change", function(){ F.area = fArea.input.value; });
+    r2.appendChild(fPrazo.wrap); r2.appendChild(fArea.wrap);
+    box.appendChild(r2);
+  }
+
+  const r3 = el("div","row");
+  const fObs = campo("Observação", "text", F.obs, { flex:"1 1 100%" });
+  fObs.input.placeholder = "opcional";
+  fObs.input.maxLength = 240;
+  fObs.input.addEventListener("input", function(){ F.obs = fObs.input.value; });
+  r3.appendChild(fObs.wrap); box.appendChild(r3);
+
+  const q = el("div","quem"); q.appendChild(el("span","lbl","Quem faz"));
+  const nomes = todosOsNomes();
+  if(!nomes.length) q.appendChild(el("span","vazio-min","cadastre a família na Agenda"));
+  nomes.forEach(function(n){
+    const b = el("button","pchip"); b.type = "button"; b.setAttribute("aria-pressed", String(F.quem.indexOf(n) >= 0));
+    b.appendChild(avatarMini(n)); b.appendChild(el("span", null, n));
+    b.addEventListener("click", function(){
+      const i = F.quem.indexOf(n); if(i >= 0) F.quem.splice(i, 1); else F.quem.push(n);
+      b.setAttribute("aria-pressed", String(F.quem.indexOf(n) >= 0));
+    });
+    q.appendChild(b);
+  });
+  box.appendChild(q);
+  box.appendChild(el("div","vazio-min","Sem ninguém marcado, a tarefa é de toda a família."));
+
+  const acts = el("div","acts");
+  const ok = el("button","btn btn-primary btn-sm", F.id ? "Salvar" : "Adicionar"); ok.type = "button";
+  ok.addEventListener("click", function(){
+    const titulo = F.titulo.trim();
+    if(!titulo){ fTit.input.focus(); return; }
+    let dados;
+    if(F.tipo === "rotina"){
+      if(F.repete !== "mensal" && !F.dias.length){ avisar("Escolha ao menos um dia da semana."); return; }
+      dados = { tipo:"rotina", titulo:titulo, obs:F.obs.trim(), quem:F.quem.slice(), repete:F.repete,
+                dias:F.repete === "mensal" ? [] : F.dias.slice().sort(), diaMes:Math.max(1, Math.min(31, Number(F.diaMes) || 1)) };
+    }else{
+      dados = { tipo:"pendencia", titulo:titulo, obs:F.obs.trim(), quem:F.quem.slice(), prazo:F.prazo || "", area:F.area };
+    }
+    const id = F.id;
+    S.tfForm = null;
+    if(id){ patchTarefa(id, dados); avisar("Tarefa atualizada."); }
+    else{ S.tfAba = F.tipo === "rotina" ? "semana" : "pend"; addTarefa(dados); avisar("“" + titulo + "” adicionada."); }
+  });
+  acts.appendChild(ok);
+  const no = el("button","btn btn-ghost btn-sm","Cancelar"); no.type = "button";
+  no.addEventListener("click", function(){ S.tfForm = null; renderInicio(); });
+  acts.appendChild(no);
+  if(F.id){
+    acts.appendChild(el("span","sp"));
+    const ex = el("button","btn btn-danger btn-sm", F.tipo === "rotina" ? "Excluir rotina" : "Excluir"); ex.type = "button";
+    ex.addEventListener("click", function(){ const id = F.id; S.tfForm = null; delTarefa(id); avisar("Tarefa excluída."); });
+    acts.appendChild(ex);
+  }
+  box.appendChild(acts);
+  setTimeout(function(){ if(!F.id && !F.titulo) fTit.input.focus(); }, 30);
+  return box;
+}
+
+function tfSugestoes(tipo){
+  const w = el("div","tf-sug");
+  w.appendChild(el("span","lbl","Comece por uma sugestão"));
+  (tipo === "rotina" ? SUG_ROTINA : SUG_PEND).forEach(function(s){
+    const b = el("button","chip", "+ " + s.titulo); b.type = "button";
+    b.addEventListener("click", function(){
+      if(tipo === "rotina") addTarefa({ tipo:"rotina", titulo:s.titulo, obs:"", quem:[], repete:"semanal", dias:s.dias.slice(), diaMes:1 });
+      else addTarefa({ tipo:"pendencia", titulo:s.titulo, obs:"", quem:[], prazo:"", area:s.area });
+      avisar("“" + s.titulo + "” adicionada. Toque nela para ajustar.");
+    });
+    w.appendChild(b);
+  });
+  return w;
+}
+
+/* ---- linhas ---- */
+function linhaTarefa(t, iso, feita, atrasada){
+  const li = el("li","tf-item" + (feita ? " feita" : "") + (atrasada ? " atrasada" : ""));
+  const chk = el("button","tf-chk", feita ? "✓" : ""); chk.type = "button";
+  chk.setAttribute("aria-pressed", String(!!feita));
+  chk.setAttribute("aria-label", (feita ? "Desmarcar: " : "Marcar como feita: ") + t.titulo);
+  chk.addEventListener("click", function(){ tarefaFeita(t.id, iso, !feita); });
+  li.appendChild(chk);
+  const main = el("div","tf-main");
+  const tit = el("button","tf-tit", t.titulo); tit.type = "button"; tit.title = "Toque para editar";
+  if(t.quem && t.quem.length) tit.appendChild(pessoasInline(t.quem));
+  tit.addEventListener("click", function(){ S.tfForm = tfFormDe(t); renderInicio(); });
+  main.appendChild(tit);
+  const meta = [];
+  if(atrasada) meta.push("era de " + DIAS_SEMANA[deISO(iso).getDay()]);
+  if(t.obs) meta.push(t.obs);
+  if(feita && feita.por) meta.push("✓ " + primeiroNome(feita.por) + " · " + rotuloRelativo(paraISO(new Date(feita.em))));
+  if(meta.length) main.appendChild(el("span","tf-meta", meta.join(" · ")));
+  li.appendChild(main);
+  li.appendChild(el("span"));
+  return li;
+}
+function linhaPendencia(t){
+  const feita = !!t.concluidaEm;
+  const li = el("li","tf-item" + (feita ? " feita" : ""));
+  const chk = el("button","tf-chk", feita ? "✓" : ""); chk.type = "button";
+  chk.setAttribute("aria-pressed", String(feita));
+  chk.setAttribute("aria-label", (feita ? "Reabrir: " : "Concluir: ") + t.titulo);
+  chk.addEventListener("click", function(){ tarefaFeita(t.id, "", !feita); });
+  li.appendChild(chk);
+  const main = el("div","tf-main");
+  const tit = el("button","tf-tit", (AREA_EMOJI[t.area] || "📌") + " " + t.titulo); tit.type = "button"; tit.title = "Toque para editar";
+  if(t.quem && t.quem.length) tit.appendChild(pessoasInline(t.quem));
+  tit.addEventListener("click", function(){ S.tfForm = tfFormDe(t); renderInicio(); });
+  main.appendChild(tit);
+  const meta = [];
+  if(t.obs) meta.push(t.obs);
+  if(feita) meta.push("✓ " + (t.concluidaPor ? primeiroNome(t.concluidaPor) + " · " : "") + rotuloRelativo(paraISO(new Date(t.concluidaEm))));
+  if(meta.length) main.appendChild(el("span","tf-meta", meta.join(" · ")));
+  li.appendChild(main);
+  if(!feita && t.prazo){ const p = rotuloPrazo(t.prazo); li.appendChild(el("span","tf-prazo " + p.cls, p.txt)); }
+  else li.appendChild(el("span"));
+  return li;
+}
+
+/* ---- o card ---- */
+function cartaoTarefasInicio(grid){
+  const hoje = hojeISO();
+  const todas = tarefasLista();
+  const rotinas = todas.filter(function(t){ return t.tipo === "rotina"; });
+  const abertas = todas.filter(function(t){ return t.tipo === "pendencia" && !t.concluidaEm; });
+  const concl = todas.filter(function(t){ return t.tipo === "pendencia" && t.concluidaEm; });
+  const sem = ocorrenciasSemana(hoje);
+  const feitasSem = sem.filter(function(o){ return o.feita; }).length;
+  const atrasSem = sem.filter(function(o){ return o.iso < hoje && !o.feita; });
+  const pendVenc = abertas.filter(function(t){ return t.prazo && t.prazo < hoje; }).length;
+  const aba = S.tfAba || "semana";
+
+  const c = el("section","card bloco tarefas");
+  c.style.gridColumn = "1 / -1";
+  grid.appendChild(c);
+
+  const cab = el("div","tf-cab");
+  cab.appendChild(el("h2", null, "🏠 Tarefas da casa"));
+  const novo = el("button","btn btn-ghost btn-sm", S.tfForm ? "Fechar" : "+ nova"); novo.type = "button";
+  novo.addEventListener("click", function(){ S.tfForm = S.tfForm ? null : tfFormVazio(aba === "pend" ? "pendencia" : "rotina"); renderInicio(); });
+  cab.appendChild(novo);
+  c.appendChild(cab);
+
+  const abas = el("div","tf-abas");
+  [["semana","Esta semana", sem.length ? feitasSem + "/" + sem.length : "", atrasSem.length],
+   ["pend","Pendências", abertas.length ? String(abertas.length) : "", pendVenc],
+   ["rotinas","Rotinas", rotinas.length ? String(rotinas.length) : "", 0]].forEach(function(p){
+    const b = el("button","chip", p[1]); b.type = "button"; b.setAttribute("aria-pressed", String(aba === p[0]));
+    if(p[2]) b.appendChild(el("span","n", p[2]));
+    if(p[3]) b.appendChild(el("i","tf-dot"));
+    b.addEventListener("click", function(){ S.tfAba = p[0]; renderInicio(); });
+    abas.appendChild(b);
+  });
+  c.appendChild(abas);
+
+  if(S.tfForm) c.appendChild(tfFormulario());
+
+  const grupo = function(titulo, sub, itens, cls){
+    const g = el("div","tf-grupo" + (cls ? " " + cls : ""));
+    const h = el("div","tf-gh"); h.appendChild(document.createTextNode(titulo)); if(sub) h.appendChild(el("small", null, sub));
+    g.appendChild(h);
+    const ul = el("ul","tf-lista");
+    itens.forEach(function(o){ ul.appendChild(linhaTarefa(o.t, o.iso, o.feita, o.iso < hoje && !o.feita)); });
+    g.appendChild(ul); c.appendChild(g);
+  };
+
+  if(aba === "semana"){
+    if(!rotinas.length){
+      c.appendChild(el("div","vazio-min","Monte a rotina da casa: o que se repete a cada semana (lixo, roupa, limpeza…) aparece aqui, dia a dia, para marcar quando fizer."));
+      c.appendChild(tfSugestoes("rotina"));
+    }else if(!sem.length){
+      c.appendChild(el("div","vazio-min","Nenhuma tarefa de rotina cai nesta semana."));
+    }else{
+      const pr = el("div","tf-prog");
+      pr.appendChild(document.createTextNode(feitasSem + " de " + sem.length + (sem.length === 1 ? " tarefa feita" : " tarefas feitas") + " esta semana" + (feitasSem === sem.length ? " 🎉" : "")));
+      const bar = el("div","tf-bar"); const fill = el("i"); fill.style.width = Math.round(100 * feitasSem / sem.length) + "%"; bar.appendChild(fill); pr.appendChild(bar);
+      c.appendChild(pr);
+      if(atrasSem.length) grupo("Atrasadas", "desta semana", atrasSem, "atrasadas");
+      const ini = inicioSemanaISO(hoje);
+      for(let i = 0; i < 7; i++){
+        const iso = addDias(ini, i);
+        if(iso < hoje) continue;
+        const its = sem.filter(function(o){ return o.iso === iso; });
+        if(its.length) grupo(rotuloDiaTarefa(iso, hoje), dataCurta(iso), its);
+      }
+      const passadasFeitas = sem.filter(function(o){ return o.iso < hoje && o.feita; });
+      if(passadasFeitas.length){
+        if(S.tfPassados){
+          const dias = {}; passadasFeitas.forEach(function(o){ (dias[o.iso] = dias[o.iso] || []).push(o); });
+          Object.keys(dias).sort().forEach(function(iso){ grupo(rotuloDiaTarefa(iso, hoje), dataCurta(iso) + " · feitas", dias[iso]); });
+        }
+        const t = el("button","mais", S.tfPassados ? "Ocultar dias anteriores" : "Ver dias anteriores (" + passadasFeitas.length + " feitas)"); t.type = "button";
+        t.addEventListener("click", function(){ S.tfPassados = !S.tfPassados; renderInicio(); });
+        c.appendChild(t);
+      }
+    }
+  }else if(aba === "pend"){
+    if(!abertas.length && !concl.length){
+      c.appendChild(el("div","vazio-min","Guarde aqui o que precisa ser feito mais para frente: manutenção, documentos, consertos, compras grandes. Com ou sem prazo."));
+      c.appendChild(tfSugestoes("pend"));
+    }else{
+      if(!abertas.length) c.appendChild(el("div","vazio-min","Nenhuma pendência em aberto. 🎉"));
+      const ord = abertas.slice().sort(function(a,b){
+        if(a.prazo && b.prazo) return a.prazo < b.prazo ? -1 : a.prazo > b.prazo ? 1 : 0;
+        if(a.prazo) return -1; if(b.prazo) return 1;
+        return String(a.criadoEm || "") < String(b.criadoEm || "") ? -1 : 1;
+      });
+      const ul = el("ul","tf-lista"); ord.forEach(function(t){ ul.appendChild(linhaPendencia(t)); }); c.appendChild(ul);
+      if(concl.length){
+        const t = el("button","mais", S.tfConcl ? "Ocultar concluídas" : "Concluídas (" + concl.length + ")"); t.type = "button";
+        t.addEventListener("click", function(){ S.tfConcl = !S.tfConcl; renderInicio(); });
+        c.appendChild(t);
+        if(S.tfConcl){
+          const ul2 = el("ul","tf-lista");
+          concl.slice().sort(function(a,b){ return String(b.concluidaEm) < String(a.concluidaEm) ? -1 : 1; }).slice(0, 25).forEach(function(x){ ul2.appendChild(linhaPendencia(x)); });
+          c.appendChild(ul2);
+        }
+      }
+    }
+  }else{
+    if(!rotinas.length){
+      c.appendChild(el("div","vazio-min","Nenhuma rotina cadastrada ainda."));
+      c.appendChild(tfSugestoes("rotina"));
+    }else{
+      const ul = el("ul","tf-lista");
+      rotinas.forEach(function(t){
+        const li = el("li","tf-item");
+        li.appendChild(el("span","tf-ic","🔁"));
+        const main = el("div","tf-main");
+        const tit = el("button","tf-tit", t.titulo); tit.type = "button"; tit.title = "Toque para editar";
+        if(t.quem && t.quem.length) tit.appendChild(pessoasInline(t.quem));
+        tit.addEventListener("click", function(){ S.tfForm = tfFormDe(t); renderInicio(); });
+        main.appendChild(tit);
+        main.appendChild(el("span","tf-meta", rotuloFreqTarefa(t) + (t.obs ? " · " + t.obs : "")));
+        li.appendChild(main); li.appendChild(el("span"));
+        ul.appendChild(li);
+      });
+      c.appendChild(ul);
+    }
+  }
 }
 
 
