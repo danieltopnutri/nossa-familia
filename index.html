@@ -408,6 +408,14 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .visto-st{display:block;margin-top:4px;font-size:12px;font-weight:600}
 .visto-st.ok{color:#2F6B3F}.visto-st.nao{color:#B5542B}
 .tag-novo{color:#C0392B}
+.hist-filtro{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.hist-filtro .hf-busca,.hist-filtro .hf-datas{grid-column:1/-1}
+.hist-filtro .hf-datas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hist-filtro .hf-datas[hidden]{display:none}
+.hist-filtro .fld input,.hist-filtro .fld select{font-size:14.5px}
+.hist-filtro input[type="search"]{-webkit-appearance:none;appearance:none}
+.hf-cont{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px;font-size:12.5px;color:var(--muted,#6b7280);margin:0 0 8px}
+.hf-cont[hidden],.hf-cont [hidden]{display:none}
 .leg-hist{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin-bottom:8px}
 .leg-hist i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .jogo-card{background:linear-gradient(135deg,rgba(27,42,107,.08),rgba(201,162,39,.12))}
@@ -895,7 +903,7 @@ img{max-width:100%}
 const USUARIO_URL = (new URLSearchParams(location.search).get("u") || "").replace(/[^\p{L}\p{N} .'\-]/gu, "").trim().slice(0, 40);
 const URL_BASE    = location.origin + location.pathname;
 const API_URL     = "https://script.google.com/macros/s/AKfycbx4Lmp8x7O6ArlO2M5btxe01IOan9F5UJrsmGzMBXm8_RV7eeOpjKJJB261_9kr8TBH/exec";
-const APP_BUILD = "1797361784826";   // preenchido pelo build do app instalável; vazio = sem aviso de versão
+const APP_BUILD = "1797444615901";   // preenchido pelo build do app instalável; vazio = sem aviso de versão
 const ONESIGNAL_APP_ID = "037c0b6b-787c-47f6-bf94-c162bce558ec";   // preenchido pelo build do app instalável (pwa/build.js); vazio = sem push
 const ONESIGNAL_SAFARI_ID = "web.onesignal.auto.4058b815-86ea-44b3-9131-733c406f5a63";
 
@@ -4555,27 +4563,99 @@ function renderCasalLista(){
     const sp = el("span"); const i = el("i"); i.style.background = p[0]; sp.appendChild(i); sp.appendChild(document.createTextNode(primeiroNome(p[1]))); leg.appendChild(sp);
   });
   corpo.appendChild(leg);
-  const de = addDias(hojeISO(), -30);
-  let regs = regsTodos;
-  if(!S.casalHist) regs = regs.filter(function(r){ return dataDoRegistro(r) >= de; });
-  regs = regs.slice().sort(function(a,b){ return (b.enviadoEm || b.criadoEm || "") < (a.enviadoEm || a.criadoEm || "") ? -1 : 1; });
-  if(!regs.length){
-    const v = el("div","mes-vazio");
-    v.appendChild(el("b", null, "Nada registrado ainda"));
-    v.appendChild(el("div", null, "Comece com um elogio. É o jeito mais rápido de aquecer o termômetro."));
-    corpo.appendChild(v);
-  }else{
-    const ul = el("ul");
-    regs.forEach(function(r){
-      const li = linhaCasal(r);
-      if(S._histNovos && S._histNovos[r.id]){ li.classList.add("reg-novo"); li.querySelector(".conta-meta").appendChild(el("b","tag-novo"," ● novo")); }
-      ul.appendChild(li);
+  const F = S.histF || (S.histF = { q:"", per:"30", de:"", ate:"", tipo:"todos" });
+  const padrao = function(){ return F.q === "" && F.per === "30" && F.tipo === "todos"; };
+
+  /* barra de filtros: busca + período + tipo (a lista abaixo é redesenhada sem recriar a barra) */
+  const barra = el("div","hist-filtro");
+  const fb = el("div","fld hf-busca"); fb.appendChild(el("label",null,"Buscar"));
+  const ib = el("input"); ib.type = "search"; ib.placeholder = "palavra, nome, categoria…"; ib.value = F.q; ib.autocomplete = "off"; ib.setAttribute("aria-label","Buscar nos registros");
+  fb.appendChild(ib); barra.appendChild(fb);
+  const campoSel = function(rot, opcoes, val, fn){
+    const f = el("div","fld"); f.appendChild(el("label",null,rot));
+    const sl = el("select"); sl.setAttribute("aria-label", rot);
+    opcoes.forEach(function(o){ const op = el("option",null,o[1]); op.value = o[0]; if(o[0] === val) op.selected = true; sl.appendChild(op); });
+    sl.addEventListener("change", function(){ fn(sl.value); });
+    f.appendChild(sl); return f;
+  };
+  const datas = el("div","hf-datas"); datas.hidden = F.per !== "datas";
+  const campoData = function(rot, chave){
+    const f = el("div","fld"); f.appendChild(el("label",null,rot));
+    const i = el("input"); i.type = "date"; i.value = F[chave] || ""; i.setAttribute("aria-label", rot);
+    i.addEventListener("change", function(){ F[chave] = i.value; desenhar(); });
+    f.appendChild(i); return f;
+  };
+  datas.appendChild(campoData("De","de")); datas.appendChild(campoData("Até","ate"));
+  barra.appendChild(campoSel("Período", [["7","Últimos 7 dias"],["30","Últimos 30 dias"],["90","Últimos 90 dias"],["mes","Este mês"],["mesant","Mês passado"],["ano","Este ano"],["tudo","Todo o período"],["datas","Escolher datas…"]], F.per, function(v){
+    F.per = v; datas.hidden = v !== "datas"; desenhar();
+  }));
+  barra.appendChild(campoSel("Tipo", [["todos","Todos"],["elogio","💛 Elogios"],["atencao","⚠️ Pontos de atenção"],["intimo","❤️ Momentos a dois"],["match","💞 Matches"]], F.tipo, function(v){ F.tipo = v; desenhar(); }));
+  barra.appendChild(datas);
+  corpo.appendChild(barra);
+
+  const cont = el("div","hf-cont"); cont.setAttribute("aria-live","polite");
+  const contTxt = el("span");
+  const limpar = el("button","btn btn-ghost btn-sm","Limpar filtros"); limpar.type = "button";
+  limpar.addEventListener("click", function(){ S.histF = null; renderCasalLista(); });
+  cont.appendChild(contTxt); cont.appendChild(limpar);
+  corpo.appendChild(cont);
+  const area = el("div","hist-lista");
+  corpo.appendChild(area);
+
+  const norm = function(t){ return String(t == null ? "" : t).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(); };
+  const TIPO_TXT = { elogio:"elogio", atencao:"ponto de atencao", intimo:"momento a dois intimidade", match:"match" };
+  const intervalo = function(){
+    const hoje = hojeISO(), ym = hoje.slice(0,7);
+    if(F.per === "7" || F.per === "30" || F.per === "90") return [addDias(hoje, -Number(F.per)), "9999"];
+    if(F.per === "mes") return [ym + "-01", ym + "-31"];
+    if(F.per === "mesant"){ const d = deISO(ym + "-01"); d.setMonth(d.getMonth() - 1); const a = paraISO(d).slice(0,7); return [a + "-01", a + "-31"]; }
+    if(F.per === "ano") return [hoje.slice(0,4) + "-01-01", "9999"];
+    if(F.per === "datas") return [F.de || "0000", F.ate || "9999"];
+    return ["0000","9999"];
+  };
+  const texto = function(r){
+    const c = CASAL_CAT[r.categoria];
+    const nv = r.nivel && NIVEL_DESEJO[r.nivel] ? NIVEL_DESEJO[r.nivel].rot : "";
+    return norm([TIPO_TXT[r.tipo], r.texto, c ? c.rot : "", r.de, r.para, nv].join(" "));
+  };
+
+  function desenhar(){
+    const iv = intervalo();
+    const termos = norm(F.q).split(/\s+/).filter(Boolean);
+    let regs = regsTodos.filter(function(r){
+      const d = dataDoRegistro(r);
+      if(d < iv[0] || d > iv[1]) return false;
+      if(F.tipo !== "todos" && r.tipo !== F.tipo) return false;
+      if(termos.length){ const tx = texto(r); return termos.every(function(t){ return tx.indexOf(t) >= 0; }); }
+      return true;
     });
-    corpo.appendChild(ul);
+    regs = regs.slice().sort(function(a,b){ return (b.enviadoEm || b.criadoEm || "") < (a.enviadoEm || a.criadoEm || "") ? -1 : 1; });
+    area.innerHTML = "";
+    contTxt.textContent = regsTodos.length ? (regs.length === regsTodos.length ? regs.length + (regs.length === 1 ? " registro" : " registros") : regs.length + " de " + regsTodos.length + " registros") : "";
+    cont.hidden = !regsTodos.length;
+    limpar.hidden = padrao();
+    if(!regsTodos.length){
+      const v = el("div","mes-vazio");
+      v.appendChild(el("b", null, "Nada registrado ainda"));
+      v.appendChild(el("div", null, "Comece com um elogio. É o jeito mais rápido de aquecer o termômetro."));
+      area.appendChild(v);
+    }else if(!regs.length){
+      const v = el("div","mes-vazio");
+      v.appendChild(el("b", null, "Nenhum registro encontrado"));
+      v.appendChild(el("div", null, "Tente outro período, outro tipo ou menos palavras na busca."));
+      area.appendChild(v);
+    }else{
+      const ul = el("ul");
+      regs.forEach(function(r){
+        const li = linhaCasal(r);
+        if(S._histNovos && S._histNovos[r.id]){ li.classList.add("reg-novo"); li.querySelector(".conta-meta").appendChild(el("b","tag-novo"," ● novo")); }
+        ul.appendChild(li);
+      });
+      area.appendChild(ul);
+    }
   }
-  const tog = el("button","btn btn-ghost btn-sm", S.casalHist ? "Ver só os últimos 30 dias" : "Ver histórico completo"); tog.type = "button";
-  tog.addEventListener("click", function(){ S.casalHist = !S.casalHist; renderCasalLista(); });
-  corpo.appendChild(tog);
+  ib.addEventListener("input", function(){ F.q = ib.value; desenhar(); });
+  desenhar();
   box.appendChild(corpo);
 }
 
